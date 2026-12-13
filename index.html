@@ -111,9 +111,9 @@ header.compact .byline{display:none}
 .card,.tile,.chip,button,.bar{touch-action:manipulation}
 .touchOnly{display:none}
 @media (hover:none) and (pointer:coarse){.touchOnly{display:inline}}
-.editArmed{outline:2px dashed currentColor;outline-offset:3px;border-radius:4px}
 [data-edit]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-[data-edit][contenteditable="true"],[data-edit][contenteditable="plaintext-only"]{-webkit-user-select:text;user-select:text}
+[data-edit][contenteditable="true"],[data-edit][contenteditable="plaintext-only"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+[data-edit]{touch-action:manipulation}
 .card .label{font-weight:800;font-size:clamp(15px,2.4vw,30px);letter-spacing:.01em;margin:0;transition:color .45s}
 .card .pms{font-size:clamp(11px,1.2vw,13px);font-weight:700;letter-spacing:.04em;opacity:.72;margin-top:2px;transition:color .45s}
 .card .pms:empty{display:none}
@@ -277,7 +277,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">long-press HEADLINE or CLAIM to edit · </span><span id="appVersion">v3.13</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">double-tap HEADLINE or CLAIM to edit · </span><span id="appVersion">v3.14</span></p>
   </section>
 </main>
 
@@ -1340,30 +1340,43 @@ function saveEditableTexts_DC(texts_DC){ try { localStorage.setItem(EDITABLE_STO
 function syncEditableText_DC(kind_DC, value_DC, sourceEl_DC){
   document.querySelectorAll(`[data-edit="${kind_DC}"]`).forEach(el_DC => { if (el_DC !== sourceEl_DC) el_DC.textContent = value_DC; });
 }
-/* Touch screens: a plain tap on a text rerolls the card like anywhere else; a long press (~0.45 s) edits it. */
-const LONG_PRESS_MS_DC = 450;
-function wireLongPressToEdit_DC(el_DC){
+/* Touch screens: a single tap on a text rerolls the card (after a short wait);
+   a DOUBLE-TAP edits it (focus happens inside the tap = reliable keyboard on iPhone);
+   a long press (~0.45 s) also edits it, as a second way in. */
+const LONG_PRESS_MS_DC = 450, DOUBLE_TAP_MS_DC = 350;
+function wireTouchEditing_DC(el_DC){
   el_DC.contentEditable = "false";
-  let timer_DC = null, armed_DC = false, startX_DC = 0, startY_DC = 0;
-  const cancelLongPress_DC = () => { clearTimeout(timer_DC); timer_DC = null; };
+  const card_DC = el_DC.closest(".card");
+  let tapTimer_DC = null, pressTimer_DC = null, pressed_DC = false, startX_DC = 0, startY_DC = 0;
+  el_DC.addEventListener("click", e_DC => {
+    if (el_DC.isContentEditable) return;              // already editing: the caret moves, nothing else
+    e_DC.stopPropagation();
+    if (tapTimer_DC){ clearTimeout(tapTimer_DC); tapTimer_DC = null; startEditingText_DC(el_DC); return; }
+    tapTimer_DC = setTimeout(() => { tapTimer_DC = null; if (card_DC) card_DC.click(); }, DOUBLE_TAP_MS_DC);
+  });
+  const cancelPress_DC = () => { clearTimeout(pressTimer_DC); pressTimer_DC = null; };
   el_DC.addEventListener("touchstart", e_DC => {
     if (el_DC.isContentEditable) return;
-    armed_DC = false; startX_DC = e_DC.touches[0].clientX; startY_DC = e_DC.touches[0].clientY;
-    timer_DC = setTimeout(() => { armed_DC = true; el_DC.classList.add("editArmed"); if (navigator.vibrate) navigator.vibrate(10); }, LONG_PRESS_MS_DC);
+    pressed_DC = false; startX_DC = e_DC.touches[0].clientX; startY_DC = e_DC.touches[0].clientY;
+    pressTimer_DC = setTimeout(() => {               // make it editable right away, in case iOS cancels the touch
+      pressed_DC = true; pressTimer_DC = null;
+      if (tapTimer_DC){ clearTimeout(tapTimer_DC); tapTimer_DC = null; }
+      startEditingText_DC(el_DC);
+    }, LONG_PRESS_MS_DC);
   }, { passive:true });
   el_DC.addEventListener("touchmove", e_DC => {
     const t_DC = e_DC.touches[0];
-    if (Math.hypot(t_DC.clientX - startX_DC, t_DC.clientY - startY_DC) > 10){ cancelLongPress_DC(); armed_DC = false; el_DC.classList.remove("editArmed"); }
+    if (Math.hypot(t_DC.clientX - startX_DC, t_DC.clientY - startY_DC) > 14) cancelPress_DC();
   }, { passive:true });
   el_DC.addEventListener("touchend", e_DC => {
-    cancelLongPress_DC();
-    if (!armed_DC) return;                            // short tap: let the click reach the card (reroll)
-    armed_DC = false; e_DC.preventDefault();          // long press: no click, start editing instead
-    startEditingText_DC(el_DC);
+    cancelPress_DC();
+    if (!pressed_DC) return;                          // ordinary tap: handled by the click listener above
+    pressed_DC = false; e_DC.preventDefault();        // long press: no click; focus again inside the gesture (opens the keyboard)
+    el_DC.focus();
   });
-  el_DC.addEventListener("touchcancel", () => { cancelLongPress_DC(); armed_DC = false; el_DC.classList.remove("editArmed"); });
+  el_DC.addEventListener("touchcancel", cancelPress_DC);
   el_DC.addEventListener("contextmenu", e_DC => e_DC.preventDefault());
-  el_DC.addEventListener("blur", () => { el_DC.contentEditable = "false"; el_DC.classList.remove("editArmed"); });
+  el_DC.addEventListener("blur", () => { el_DC.contentEditable = "false"; });
 }
 function startEditingText_DC(el_DC){
   el_DC.contentEditable = "plaintext-only";
@@ -1379,7 +1392,7 @@ function wireEditableTexts_DC(){
     const kind_DC = el_DC.dataset.edit;
     // While a text is being edited, a tap on it must not reroll the card.
     el_DC.addEventListener("click", e_DC => { if (el_DC.isContentEditable) e_DC.stopPropagation(); });
-    if (TOUCH_QUERY_DC.matches) wireLongPressToEdit_DC(el_DC);
+    if (TOUCH_QUERY_DC.matches) wireTouchEditing_DC(el_DC);
     el_DC.addEventListener("keydown", e_DC => { e_DC.stopPropagation(); if (e_DC.key === "Enter"){ e_DC.preventDefault(); el_DC.blur(); } });
     el_DC.addEventListener("paste", e_DC => { e_DC.preventDefault();
       const t_DC = (e_DC.clipboardData.getData("text/plain") || "").replace(/\s+/g," ").toUpperCase();
