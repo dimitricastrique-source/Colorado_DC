@@ -241,7 +241,7 @@ header.compact .byline{display:none}
         <button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.3</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.4</span></p>
   </section>
 </main>
 
@@ -816,6 +816,7 @@ function startOver_DC(){
   if (state_DC) pushHistory_DC({ ...state_DC, view:"grid" }); else showPage_DC(1);
   window.scrollTo({ top:0 });
   selectFamilyFilter_DC(null);
+  showToast_DC("Started over · ⌘Z to undo");
 }
 function handleLogoClick_DC(){
   if (!page2El_DC.hidden) goBackToGrid_DC(); else startOver_DC();
