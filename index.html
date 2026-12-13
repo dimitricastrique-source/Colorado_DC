@@ -241,7 +241,7 @@ header.compact .byline{display:none}
         <button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.5</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.6</span></p>
   </section>
 </main>
 
@@ -584,6 +584,12 @@ function generateSecondCandidates_DC(ground_DC){
     const L_DC = darkSecond_DC ? randomBetween_DC(0.18,0.42) : randomBetween_DC(0.88,0.96);
     out_DC.push(makeProceduralColor_DC(L_DC, darkSecond_DC ? randomBetween_DC(0.02,0.10) : randomBetween_DC(0.01,0.045), H_DC));
   }
+  // extra candidates spread round the whole hue wheel, so every family has a chance
+  for (let i_DC=0;i_DC<48;i_DC++){
+    const H_DC = (i_DC/48)*360 + randomBetween_DC(-4,4);
+    const L_DC = darkSecond_DC ? randomBetween_DC(0.2,0.4) : randomBetween_DC(0.88,0.95);
+    out_DC.push(makeProceduralColor_DC(L_DC, darkSecond_DC ? randomBetween_DC(0.05,0.11) : randomBetween_DC(0.025,0.05), H_DC));
+  }
   return out_DC;
 }
 const ACCENT_SWEET_HUES_DC = [28,38,50,62,95,110,125,150,165,200,262,290,330,350];
@@ -615,7 +621,23 @@ function suggestSecond_DC(ground_DC, accent_DC, exclude_DC){
   const scored_DC = generateSecondCandidates_DC(ground_DC)
     .filter(s_DC => deltaEOk_DC(s_DC, ground_DC) > 0.08 && passesHeadlineGate_DC(ground_DC, s_DC) && (!accent_DC || passesAccentGate_DC(ground_DC, s_DC, accent_DC)))
     .map(s_DC => ({ color:s_DC, score: scoreGroundSecondHarmony_DC(ground_DC, s_DC) + (accent_DC ? scoreAccentHarmony_DC(ground_DC, s_DC, accent_DC) : 0) + jitter_DC() }));
-  return pickFromTopScored_DC(scored_DC, exclude_DC) || makeFallbackSecond_DC(ground_DC);
+  return pickDiverseByFamily_DC(scored_DC, exclude_DC, "second") || makeFallbackSecond_DC(ground_DC);
+}
+/* Variety guard: first pick a colour family at random among those that have valid candidates
+   (avoiding the last few families shown in this slot), then the best-scored colours inside it.
+   Without this, warm creams + warm accents kept pushing the 25% colour to blue/teal/green. */
+const recentFamilies_DC = { second:[] };
+function colorBucket_DC(c_DC){ return c_DC.C < 0.04 ? "Neutral" : c_DC.family; }
+function pickDiverseByFamily_DC(scored_DC, exclude_DC, slot_DC){
+  const buckets_DC = {};
+  scored_DC.filter(x_DC => !exclude_DC.has(x_DC.color.hex)).forEach(x_DC => (buckets_DC[colorBucket_DC(x_DC.color)] ||= []).push(x_DC));
+  let names_DC = Object.keys(buckets_DC);
+  if (!names_DC.length) return null;
+  const fresh_DC = names_DC.filter(n_DC => !recentFamilies_DC[slot_DC].includes(n_DC));
+  if (fresh_DC.length) names_DC = fresh_DC;
+  const chosen_DC = pickRandom_DC(names_DC);
+  recentFamilies_DC[slot_DC].push(chosen_DC); if (recentFamilies_DC[slot_DC].length > 3) recentFamilies_DC[slot_DC].shift();
+  return pickFromTopScored_DC(buckets_DC[chosen_DC], exclude_DC, 5);
 }
 function suggestAccent_DC(ground_DC, second_DC, exclude_DC){
   const scored_DC = generateAccentCandidates_DC(second_DC)
