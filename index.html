@@ -108,6 +108,12 @@ header.compact .byline{display:none}
   user-select:none;
 }
 .card:active{transform:scale(.995)}
+.card,.tile,.chip,button,.bar{touch-action:manipulation}
+.touchOnly{display:none}
+@media (hover:none) and (pointer:coarse){.touchOnly{display:inline}}
+.editArmed{outline:2px dashed currentColor;outline-offset:3px;border-radius:4px}
+[data-edit]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[data-edit][contenteditable="true"],[data-edit][contenteditable="plaintext-only"]{-webkit-user-select:text;user-select:text}
 .card .label{font-weight:800;font-size:clamp(15px,2.4vw,30px);letter-spacing:.01em;margin:0;transition:color .45s}
 .card .pms{font-size:clamp(11px,1.2vw,13px);font-weight:700;letter-spacing:.04em;opacity:.72;margin-top:2px;transition:color .45s}
 .card .pms:empty{display:none}
@@ -271,7 +277,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.12</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">long-press HEADLINE or CLAIM to edit · </span><span id="appVersion">v3.13</span></p>
   </section>
 </main>
 
@@ -1311,8 +1317,14 @@ function fitLogoToContent_DC(){
   logo_DC.style.fontSize = (100 * target_DC / logoWidthPer100px_DC * (compact_DC ? 0.5 : 1)).toFixed(2) + "px";
 }
 /* Header stays visible; the logo shrinks to half size once you scroll (hysteresis avoids flicker). */
+const PHONE_QUERY_DC = window.matchMedia("(max-width:620px)");
+const TOUCH_QUERY_DC = window.matchMedia("(hover:none) and (pointer:coarse)");
 function updateHeaderCompact_DC(){
   const h_DC = document.getElementById("siteHeader"), y_DC = window.scrollY;
+  if (PHONE_QUERY_DC.matches){                       // phone: logo keeps its full size, header stays sticky
+    if (h_DC.classList.contains("compact")){ h_DC.classList.remove("compact"); fitLogoToContent_DC(); }
+    return;
+  }
   const was_DC = h_DC.classList.contains("compact");
   const now_DC = was_DC ? y_DC > 10 : y_DC > 90;
   if (now_DC !== was_DC){ h_DC.classList.toggle("compact", now_DC); fitLogoToContent_DC(); }
@@ -1328,12 +1340,46 @@ function saveEditableTexts_DC(texts_DC){ try { localStorage.setItem(EDITABLE_STO
 function syncEditableText_DC(kind_DC, value_DC, sourceEl_DC){
   document.querySelectorAll(`[data-edit="${kind_DC}"]`).forEach(el_DC => { if (el_DC !== sourceEl_DC) el_DC.textContent = value_DC; });
 }
+/* Touch screens: a plain tap on a text rerolls the card like anywhere else; a long press (~0.45 s) edits it. */
+const LONG_PRESS_MS_DC = 450;
+function wireLongPressToEdit_DC(el_DC){
+  el_DC.contentEditable = "false";
+  let timer_DC = null, armed_DC = false, startX_DC = 0, startY_DC = 0;
+  const cancelLongPress_DC = () => { clearTimeout(timer_DC); timer_DC = null; };
+  el_DC.addEventListener("touchstart", e_DC => {
+    if (el_DC.isContentEditable) return;
+    armed_DC = false; startX_DC = e_DC.touches[0].clientX; startY_DC = e_DC.touches[0].clientY;
+    timer_DC = setTimeout(() => { armed_DC = true; el_DC.classList.add("editArmed"); if (navigator.vibrate) navigator.vibrate(10); }, LONG_PRESS_MS_DC);
+  }, { passive:true });
+  el_DC.addEventListener("touchmove", e_DC => {
+    const t_DC = e_DC.touches[0];
+    if (Math.hypot(t_DC.clientX - startX_DC, t_DC.clientY - startY_DC) > 10){ cancelLongPress_DC(); armed_DC = false; el_DC.classList.remove("editArmed"); }
+  }, { passive:true });
+  el_DC.addEventListener("touchend", e_DC => {
+    cancelLongPress_DC();
+    if (!armed_DC) return;                            // short tap: let the click reach the card (reroll)
+    armed_DC = false; e_DC.preventDefault();          // long press: no click, start editing instead
+    startEditingText_DC(el_DC);
+  });
+  el_DC.addEventListener("touchcancel", () => { cancelLongPress_DC(); armed_DC = false; el_DC.classList.remove("editArmed"); });
+  el_DC.addEventListener("contextmenu", e_DC => e_DC.preventDefault());
+  el_DC.addEventListener("blur", () => { el_DC.contentEditable = "false"; el_DC.classList.remove("editArmed"); });
+}
+function startEditingText_DC(el_DC){
+  el_DC.contentEditable = "plaintext-only";
+  if (el_DC.contentEditable !== "plaintext-only") el_DC.contentEditable = "true";
+  el_DC.focus();
+  const range_DC = document.createRange(); range_DC.selectNodeContents(el_DC);   // select all: typing replaces the text
+  const sel_DC = window.getSelection(); sel_DC.removeAllRanges(); sel_DC.addRange(range_DC);
+}
 function wireEditableTexts_DC(){
   const texts_DC = loadEditableTexts_DC();
   Object.keys(EDITABLE_DEFAULTS_DC).forEach(k_DC => syncEditableText_DC(k_DC, texts_DC[k_DC], null));
   document.querySelectorAll("[data-edit]").forEach(el_DC => {
     const kind_DC = el_DC.dataset.edit;
-    el_DC.addEventListener("click", e_DC => e_DC.stopPropagation());      // editing must not reroll the card
+    // While a text is being edited, a tap on it must not reroll the card.
+    el_DC.addEventListener("click", e_DC => { if (el_DC.isContentEditable) e_DC.stopPropagation(); });
+    if (TOUCH_QUERY_DC.matches) wireLongPressToEdit_DC(el_DC);
     el_DC.addEventListener("keydown", e_DC => { e_DC.stopPropagation(); if (e_DC.key === "Enter"){ e_DC.preventDefault(); el_DC.blur(); } });
     el_DC.addEventListener("paste", e_DC => { e_DC.preventDefault();
       const t_DC = (e_DC.clipboardData.getData("text/plain") || "").replace(/\s+/g," ").toUpperCase();
