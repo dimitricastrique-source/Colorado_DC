@@ -118,6 +118,10 @@ header.compact .byline{display:none}
   font-size:clamp(28px,7.6vw,92px);line-height:1.3;letter-spacing:-.01em;transition:color .45s;
   white-space:nowrap;
 }
+.headline,.claim{cursor:text;outline:none;text-transform:uppercase}
+.headline{white-space:normal;overflow-wrap:anywhere;max-width:calc(100% - 150px)}
+@media (max-width:620px){ .headline{max-width:100%} }
+.headline:focus,.claim:focus{box-shadow:0 0 0 2px rgba(255,255,255,.55);border-radius:12px}
 .claim{
   display:inline-block;margin-top:clamp(2px,.8vw,8px);font-weight:900;text-transform:uppercase;letter-spacing:.03em;
   font-size:clamp(13px,2.5vw,30px);transition:color .45s, background-color .45s;border-radius:999px;
@@ -215,8 +219,8 @@ header.compact .byline{display:none}
         <p class="label">COLOR 0</p>
         <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>65% · MAIN</span></div>
-        <div class="headline">HEADLINE</div>
-        <div class="claim">Highlighted claim text</div>
+        <div class="headline" contenteditable="plaintext-only" spellcheck="false" data-edit="headline">HEADLINE</div>
+        <div class="claim" contenteditable="plaintext-only" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
         <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
@@ -224,8 +228,8 @@ header.compact .byline{display:none}
         <p class="label">COLOR 1</p>
         <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>25% · SECOND</span></div>
-        <div class="headline">HEADLINE</div>
-        <div class="claim">Highlighted claim text</div>
+        <div class="headline" contenteditable="plaintext-only" spellcheck="false" data-edit="headline">HEADLINE</div>
+        <div class="claim" contenteditable="plaintext-only" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
         <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
@@ -233,8 +237,8 @@ header.compact .byline{display:none}
         <p class="label">COLOR 2</p>
         <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>10% · ACCENT</span></div>
-        <div class="headline">HEADLINE</div>
-        <div class="claim">Highlighted claim text</div>
+        <div class="headline" contenteditable="plaintext-only" spellcheck="false" data-edit="headline">HEADLINE</div>
+        <div class="claim" contenteditable="plaintext-only" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
         <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
@@ -244,7 +248,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.8</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.9</span></p>
   </section>
 </main>
 
@@ -1282,7 +1286,41 @@ function updateHeaderCompact_DC(){
   const now_DC = was_DC ? y_DC > 10 : y_DC > 90;
   if (now_DC !== was_DC){ h_DC.classList.toggle("compact", now_DC); fitLogoToContent_DC(); }
 }
+/* Editable HEADLINE / CLAIM: uppercase only, mirrored live to the other cards, remembered in localStorage. */
+const EDITABLE_DEFAULTS_DC = { headline:"HEADLINE", claim:"HIGHLIGHTED CLAIM TEXT" };
+const EDITABLE_STORAGE_KEY_DC = "colorado_dc_texts";
+function loadEditableTexts_DC(){
+  try { return { ...EDITABLE_DEFAULTS_DC, ...JSON.parse(localStorage.getItem(EDITABLE_STORAGE_KEY_DC) || "{}") }; }
+  catch(e_DC){ return { ...EDITABLE_DEFAULTS_DC }; }
+}
+function saveEditableTexts_DC(texts_DC){ try { localStorage.setItem(EDITABLE_STORAGE_KEY_DC, JSON.stringify(texts_DC)); } catch(e_DC){} }
+function syncEditableText_DC(kind_DC, value_DC, sourceEl_DC){
+  document.querySelectorAll(`[data-edit="${kind_DC}"]`).forEach(el_DC => { if (el_DC !== sourceEl_DC) el_DC.textContent = value_DC; });
+}
+function wireEditableTexts_DC(){
+  const texts_DC = loadEditableTexts_DC();
+  Object.keys(EDITABLE_DEFAULTS_DC).forEach(k_DC => syncEditableText_DC(k_DC, texts_DC[k_DC], null));
+  document.querySelectorAll("[data-edit]").forEach(el_DC => {
+    const kind_DC = el_DC.dataset.edit;
+    el_DC.addEventListener("click", e_DC => e_DC.stopPropagation());      // editing must not reroll the card
+    el_DC.addEventListener("keydown", e_DC => { e_DC.stopPropagation(); if (e_DC.key === "Enter"){ e_DC.preventDefault(); el_DC.blur(); } });
+    el_DC.addEventListener("paste", e_DC => { e_DC.preventDefault();
+      const t_DC = (e_DC.clipboardData.getData("text/plain") || "").replace(/\s+/g," ").toUpperCase();
+      document.execCommand("insertText", false, t_DC); });
+    el_DC.addEventListener("input", () => {
+      const value_DC = el_DC.textContent.replace(/\s+/g," ").toUpperCase();
+      texts_DC[kind_DC] = value_DC; syncEditableText_DC(kind_DC, value_DC, el_DC); saveEditableTexts_DC(texts_DC);
+    });
+    el_DC.addEventListener("blur", () => {
+      let value_DC = el_DC.textContent.replace(/\s+/g," ").trim().toUpperCase();
+      if (!value_DC) value_DC = EDITABLE_DEFAULTS_DC[kind_DC];
+      el_DC.textContent = value_DC; texts_DC[kind_DC] = value_DC;
+      syncEditableText_DC(kind_DC, value_DC, el_DC); saveEditableTexts_DC(texts_DC);
+    });
+  });
+}
 function initColoradoApp_DC(){
+  wireEditableTexts_DC();
   loadLocalPantoneTable_DC();
   buildFamilyChips_DC();
   resetGrid_DC();
