@@ -105,7 +105,7 @@ header.compact .byline{display:none}
   padding:clamp(20px,3.6vw,40px) clamp(22px,4.4vw,52px);
   min-height:clamp(150px,24vw,270px);
   transition:background-color .45s ease, color .45s ease, transform .15s;
-  user-select:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
 .card:active{transform:scale(.995)}
 .card,.tile,.chip,button,.bar{touch-action:manipulation}
@@ -248,8 +248,8 @@ header.compact .byline{display:none}
         <p class="label">COLOR 0</p>
         <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>65% · MAIN</span></div>
-        <div class="headline" contenteditable="plaintext-only" spellcheck="false" data-edit="headline">HEADLINE</div>
-        <div class="claim" contenteditable="plaintext-only" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
+        <div class="headline" contenteditable="false" spellcheck="false" data-edit="headline">HEADLINE</div>
+        <div class="claim" contenteditable="false" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
         <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
@@ -257,8 +257,8 @@ header.compact .byline{display:none}
         <p class="label">COLOR 1</p>
         <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>25% · SECOND</span></div>
-        <div class="headline" contenteditable="plaintext-only" spellcheck="false" data-edit="headline">HEADLINE</div>
-        <div class="claim" contenteditable="plaintext-only" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
+        <div class="headline" contenteditable="false" spellcheck="false" data-edit="headline">HEADLINE</div>
+        <div class="claim" contenteditable="false" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
         <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
@@ -266,8 +266,8 @@ header.compact .byline{display:none}
         <p class="label">COLOR 2</p>
         <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>10% · ACCENT</span></div>
-        <div class="headline" contenteditable="plaintext-only" spellcheck="false" data-edit="headline">HEADLINE</div>
-        <div class="claim" contenteditable="plaintext-only" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
+        <div class="headline" contenteditable="false" spellcheck="false" data-edit="headline">HEADLINE</div>
+        <div class="claim" contenteditable="false" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
         <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
@@ -277,7 +277,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.18</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.19</span></p>
   </section>
 </main>
 
@@ -1379,13 +1379,36 @@ function resetZoomAfterEditing_DC(){
   meta_DC.setAttribute("content", original_DC + ", maximum-scale=1");
   setTimeout(() => meta_DC.setAttribute("content", original_DC), 400);
 }
+/* Texts only become editable when the tap lands ON them: the headline's letters (text range rects,
+   with a 4px margin for fingers) or the claim's pill. Taps anywhere else on the card reroll the colour. */
+function pointIsOnEditableText_DC(el_DC, x_DC, y_DC){
+  const pad_DC = 4;
+  const inside_DC = r_DC => x_DC >= r_DC.left - pad_DC && x_DC <= r_DC.right + pad_DC && y_DC >= r_DC.top - pad_DC && y_DC <= r_DC.bottom + pad_DC;
+  if (el_DC.dataset.edit === "claim") return inside_DC(el_DC.getBoundingClientRect());
+  const range_DC = document.createRange(); range_DC.selectNodeContents(el_DC);
+  return [...range_DC.getClientRects()].some(inside_DC);
+}
+function startEditingAtPoint_DC(el_DC, x_DC, y_DC){
+  el_DC.contentEditable = "plaintext-only";
+  if (el_DC.contentEditable !== "plaintext-only") el_DC.contentEditable = "true";
+  el_DC.focus();                                      // inside the tap handler, so iOS opens the keyboard
+  const sel_DC = window.getSelection();
+  let range_DC = document.caretRangeFromPoint ? document.caretRangeFromPoint(x_DC, y_DC) : null;
+  if (!range_DC || !el_DC.contains(range_DC.startContainer)){ range_DC = document.createRange(); range_DC.selectNodeContents(el_DC); range_DC.collapse(false); }
+  sel_DC.removeAllRanges(); sel_DC.addRange(range_DC);
+}
 function wireEditableTexts_DC(){
   const texts_DC = loadEditableTexts_DC();
   Object.keys(EDITABLE_DEFAULTS_DC).forEach(k_DC => syncEditableText_DC(k_DC, texts_DC[k_DC], null));
   document.querySelectorAll("[data-edit]").forEach(el_DC => {
     const kind_DC = el_DC.dataset.edit;
     // While a text is being edited, a tap on it must not reroll the card.
-    el_DC.addEventListener("click", e_DC => { if (el_DC.isContentEditable) e_DC.stopPropagation(); });
+    el_DC.addEventListener("click", e_DC => {
+      if (el_DC.isContentEditable){ e_DC.stopPropagation(); return; }     // already editing: just move the caret
+      if (!pointIsOnEditableText_DC(el_DC, e_DC.clientX, e_DC.clientY)) return;  // beside the text: let the card reroll
+      e_DC.stopPropagation();
+      startEditingAtPoint_DC(el_DC, e_DC.clientX, e_DC.clientY);
+    });
     el_DC.addEventListener("keydown", e_DC => { e_DC.stopPropagation(); if (e_DC.key === "Enter"){ e_DC.preventDefault(); el_DC.blur(); } });
     el_DC.addEventListener("paste", e_DC => { e_DC.preventDefault();
       const t_DC = (e_DC.clipboardData.getData("text/plain") || "").replace(/\s+/g," ").toUpperCase();
@@ -1395,6 +1418,7 @@ function wireEditableTexts_DC(){
       texts_DC[kind_DC] = value_DC; syncEditableText_DC(kind_DC, value_DC, el_DC); saveEditableTexts_DC(texts_DC);
     });
     el_DC.addEventListener("blur", () => {
+      el_DC.contentEditable = "false";                  // at rest the texts are NOT editable (iOS snaps taps to editables)
       resetZoomAfterEditing_DC();
       let value_DC = el_DC.textContent.replace(/\s+/g," ").trim().toUpperCase();
       if (!value_DC) value_DC = EDITABLE_DEFAULTS_DC[kind_DC];
