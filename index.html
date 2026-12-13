@@ -21,6 +21,7 @@
   --col:min(1120px, 100vw - 32px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--app-bg);color:#fff;font-family:"Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 body{min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -153,16 +154,11 @@ header.compact .byline{display:none}
   .card .role{top:14px;right:16px}
   .card .role span{font-size:8.5px;letter-spacing:.16em}
   .headline{font-size:25px;margin-top:6px}
-  .claim{font-size:11.5px;margin-top:2px}
-  .tools{position:relative;right:auto;bottom:auto;margin:10px 0 0;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:5px}
-  .tone-btns{flex-direction:row;gap:5px}
-  .tone{font-size:8.5px;padding:4px 8px;letter-spacing:.07em}
-  .pill{font-size:11px;padding:2px 2px 2px 9px}
-  .pill .plus{width:20px;height:20px;font-size:13px}
+  .claim{font-size:12.5px;margin-top:3px}
+  .tools{position:relative;right:auto;bottom:auto;margin:10px 0 0;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px}
+  .tone-btns{flex-direction:row;gap:4px}
   .details{margin-top:8px;font-size:11px;line-height:1.6}
   .sim-btns{top:10px;right:10px;gap:5px}
-  .mix{font-size:8.5px;padding:5px 10px;letter-spacing:.12em}
-  .sim .ratio{font-size:9px;padding:4px 8px;left:12px;bottom:10px}
 }
 .pill .hex{background:none;border:0;padding:4px 6px 4px 0;font-weight:500}
 .pill .plus{
@@ -215,6 +211,15 @@ header.compact .byline{display:none}
 }
 .toast.show{transform:translate(-50%,0);visibility:visible}
 [hidden]{display:none!important}
+/* phone: small tool buttons (declared last so they win the cascade) */
+@media (max-width:620px){
+  .tone{font-size:7px;line-height:1;padding:3px 6px;letter-spacing:.06em;box-shadow:none}
+  .mix{font-size:7px;line-height:1;padding:4px 8px;letter-spacing:.1em;box-shadow:none}
+  .pill{font-size:9px;line-height:1;padding:1px 1px 1px 7px;gap:2px;box-shadow:none}
+  .pill .hex{padding:2px 3px 2px 0;font-size:9px}
+  .pill .plus{width:14px;height:14px;font-size:10px;line-height:14px;padding:0}
+  .sim .ratio{font-size:7px;padding:3px 7px;left:10px;bottom:8px;letter-spacing:.1em}
+}
 </style>
 </head>
 <body>
@@ -266,7 +271,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.11</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.12</span></p>
   </section>
 </main>
 
