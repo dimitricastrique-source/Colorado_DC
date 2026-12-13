@@ -241,7 +241,7 @@ header.compact .byline{display:none}
         <button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern</p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.3</span></p>
   </section>
 </main>
 
@@ -853,12 +853,12 @@ function renderPalette_DC(){
   const claim1_DC = c1_DC.querySelector(".claim");
   claim1_DC.style.backgroundColor = g_DC.hex;
   claim1_DC.style.color = wcagContrastRatio_DC(a_DC.hex, g_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : s_DC.hex;
-  // card 2 (10%) typography demo: headline in the 25% colour, claim chip in the 60% colour
+  // card 2 (10%) typography demo: headline in the 65% colour, claim chip in the 25% colour
   const c2_DC = cardEl_DC("accent");
-  c2_DC.querySelector(".headline").style.color = wcagContrastRatio_DC(s_DC.hex, a_DC.hex) >= MIN_ACCENT_WCAG_DC ? s_DC.hex : g_DC.hex;
+  c2_DC.querySelector(".headline").style.color = wcagContrastRatio_DC(g_DC.hex, a_DC.hex) >= MIN_ACCENT_WCAG_DC ? g_DC.hex : s_DC.hex;
   const claim2_DC = c2_DC.querySelector(".claim");
-  claim2_DC.style.backgroundColor = g_DC.hex;
-  claim2_DC.style.color = wcagContrastRatio_DC(a_DC.hex, g_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : s_DC.hex;
+  claim2_DC.style.backgroundColor = s_DC.hex;
+  claim2_DC.style.color = wcagContrastRatio_DC(a_DC.hex, s_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : g_DC.hex;
   renderSimulation_DC();
   updateHistoryButtons_DC();
   document.querySelector('meta[name="theme-color"]').setAttribute("content", "#4f4f4f");
