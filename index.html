@@ -277,7 +277,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.17</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.18</span></p>
   </section>
 </main>
 
@@ -1362,11 +1362,19 @@ function syncEditableText_DC(kind_DC, value_DC, sourceEl_DC){
 }
 /* iPhone Safari zooms in on small editable text; when editing ends (Enter / keyboard hidden) we snap back
    to the normal zoom by briefly locking the viewport to scale 1, then restoring it (pinch-zoom stays possible). */
+/* iPhone/iPad: Safari auto-zooms when you edit text smaller than 16px, and does not always zoom back.
+   maximum-scale=1 stops that auto-zoom; on iOS it does NOT block your own pinch-zoom (Apple ignores it for pinch). */
+function preventIosAutoZoom_DC(){
+  const isIos_DC = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const meta_DC = document.querySelector('meta[name="viewport"]');
+  if (isIos_DC && meta_DC && !/maximum-scale/.test(meta_DC.content)) meta_DC.setAttribute("content", meta_DC.content + ", maximum-scale=1");
+}
 function resetZoomAfterEditing_DC(){
   const meta_DC = document.querySelector('meta[name="viewport"]');
   if (!meta_DC) return;
   const vv_DC = window.visualViewport;
   if (vv_DC && vv_DC.scale <= 1.001) return;          // not zoomed: nothing to do
+  if (/maximum-scale/.test(meta_DC.content)) return;   // iOS: auto-zoom already prevented
   const original_DC = meta_DC.getAttribute("content");
   meta_DC.setAttribute("content", original_DC + ", maximum-scale=1");
   setTimeout(() => meta_DC.setAttribute("content", original_DC), 400);
@@ -1396,6 +1404,7 @@ function wireEditableTexts_DC(){
   });
 }
 function initColoradoApp_DC(){
+  preventIosAutoZoom_DC();
   wireEditableTexts_DC();
   loadLocalPantoneTable_DC();
   buildFamilyChips_DC();
