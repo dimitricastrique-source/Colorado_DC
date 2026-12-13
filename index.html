@@ -119,7 +119,8 @@ header.compact .byline{display:none}
   white-space:nowrap;
 }
 .headline,.claim{cursor:text;outline:none;text-transform:uppercase}
-.headline{white-space:normal;overflow-wrap:anywhere;max-width:calc(100% - 150px)}
+.headline{white-space:normal;overflow-wrap:anywhere;max-width:calc(100% - 150px);width:fit-content}  /* click area hugs the text */
+.claim{width:fit-content}
 @media (max-width:620px){ .headline{max-width:100%} }
 .headline:focus,.claim:focus{box-shadow:0 0 0 2px rgba(255,255,255,.55);border-radius:12px}
 .claim{
@@ -248,7 +249,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.9</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.10</span></p>
   </section>
 </main>
 
