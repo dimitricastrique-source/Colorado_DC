@@ -207,21 +207,21 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
         <div class="headline">HEADLINE</div>
         <div class="claim">Highlighted claim text</div>
         <dl class="details"></dl>
-        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="darker" title="Darker">Darker</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
+        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card" data-slot="second">
         <p class="label">COLOR 1</p>
         <div class="cname"></div>
         <div class="role"><span>25% · SECOND</span></div>
         <dl class="details"></dl>
-        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="darker" title="Darker">Darker</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
+        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card" data-slot="accent">
         <p class="label">COLOR 2</p>
         <div class="cname"></div>
         <div class="role"><span>10% · ACCENT</span></div>
         <dl class="details"></dl>
-        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="darker" title="Darker">Darker</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
+        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card sim" data-slot="sim" title="New pattern">
         <canvas id="simCanvas"></canvas>
@@ -659,13 +659,15 @@ function redoPalette_DC(){ if (historyIndex_DC < history_DC.length-1){ historyIn
 function newPatternSeed_DC(){ return Math.floor(Math.random()*2**31); }
 function rememberRecent_DC(slot_DC, hex_DC){ const r_DC = recentHexes_DC[slot_DC]; r_DC.push(hex_DC); if (r_DC.length > 12) r_DC.shift(); }
 
-/* Darker / lighter: step OKLCH lightness, keep hue + chroma (gamut-clipped); refuse a step that breaks a contrast gate. */
+/* Deeper / lighter: step OKLCH lightness, keep hue + chroma (gamut-clipped); refuse a step that breaks a contrast gate. */
 function paletteStillPasses_DC(p_DC){
   return passesHeadlineGate_DC(p_DC.ground, p_DC.second) && passesAccentGate_DC(p_DC.ground, p_DC.second, p_DC.accent);
 }
 function makeToneVariant_DC(c_DC, direction_DC, step_DC){
   const base_DC = c_DC.baseName || c_DC.name, tone_DC = (c_DC.tone || 0) + direction_DC;
-  const v_DC = makeColor_DC("", oklchToHexInGamut_DC(clamp01_DC(c_DC.L + direction_DC*step_DC), c_DC.C, c_DC.H), c_DC.curated);
+  // deeper = lower L + richer chroma (+18%); lighter = higher L + slightly softer chroma
+  const C_DC = direction_DC < 0 ? Math.max(c_DC.C * 1.18, c_DC.C + 0.006) : c_DC.C * 0.94;
+  const v_DC = makeColor_DC("", oklchToHexInGamut_DC(clamp01_DC(c_DC.L + direction_DC*step_DC), C_DC, c_DC.H), c_DC.curated);
   v_DC.baseName = base_DC; v_DC.tone = tone_DC;
   v_DC.name = tone_DC === 0 ? base_DC : `${base_DC} ${tone_DC > 0 ? "+" : "−"}${Math.abs(tone_DC)}`;
   return v_DC;
@@ -677,7 +679,7 @@ function shiftSlotTone_DC(slot_DC, direction_DC){
     const next_DC = { ...state_DC, [slot_DC]:v_DC, _strokeScale_DC:undefined, _coverage_DC:undefined };
     if (paletteStillPasses_DC(next_DC)){ pushHistory_DC(next_DC); return; }
   }
-  showToast_DC(`Can't go ${direction_DC > 0 ? "lighter" : "darker"} without losing contrast`);
+  showToast_DC(`Can't go ${direction_DC > 0 ? "lighter" : "deeper"} without losing contrast`);
 }
 /* Same family: a colour of the same family and close hue (±20°), still passing every gate. */
 function suggestSameFamily_DC(slot_DC){
@@ -1066,7 +1068,7 @@ function wireCardInteractions_DC(){
     });
     card_DC.querySelectorAll(".tone").forEach(btn_DC => btn_DC.addEventListener("click", e_DC => { e_DC.stopPropagation();
       const t_DC = btn_DC.dataset.tone;
-      if (t_DC === "darker") shiftSlotTone_DC(slot_DC, -1);
+      if (t_DC === "deeper") shiftSlotTone_DC(slot_DC, -1);
       if (t_DC === "lighter") shiftSlotTone_DC(slot_DC, +1);
       if (t_DC === "family") suggestSameFamily_DC(slot_DC);
     }));
