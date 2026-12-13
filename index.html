@@ -230,6 +230,8 @@ header.compact .byline{display:none}
         <p class="label">COLOR 2</p>
         <div class="cname"></div>
         <div class="role"><span>10% · ACCENT</span></div>
+        <div class="headline">HEADLINE</div>
+        <div class="claim">Highlighted claim text</div>
         <dl class="details"></dl>
         <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
@@ -826,6 +828,12 @@ function renderPalette_DC(){
   const claim1_DC = c1_DC.querySelector(".claim");
   claim1_DC.style.backgroundColor = g_DC.hex;
   claim1_DC.style.color = wcagContrastRatio_DC(a_DC.hex, g_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : s_DC.hex;
+  // card 2 (10%) typography demo: headline in the 25% colour, claim chip in the 60% colour
+  const c2_DC = cardEl_DC("accent");
+  c2_DC.querySelector(".headline").style.color = wcagContrastRatio_DC(s_DC.hex, a_DC.hex) >= MIN_ACCENT_WCAG_DC ? s_DC.hex : g_DC.hex;
+  const claim2_DC = c2_DC.querySelector(".claim");
+  claim2_DC.style.backgroundColor = g_DC.hex;
+  claim2_DC.style.color = wcagContrastRatio_DC(a_DC.hex, g_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : s_DC.hex;
   renderSimulation_DC();
   document.getElementById("btnUndo").disabled = historyIndex_DC <= 0;
   document.getElementById("btnRedo").disabled = historyIndex_DC >= history_DC.length-1;
