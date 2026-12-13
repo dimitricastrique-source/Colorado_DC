@@ -108,6 +108,8 @@ header.compact .byline{display:none}
 }
 .card:active{transform:scale(.995)}
 .card .label{font-weight:800;font-size:clamp(15px,2.4vw,30px);letter-spacing:.01em;margin:0;transition:color .45s}
+.card .pms{font-size:clamp(11px,1.2vw,13px);font-weight:700;letter-spacing:.04em;opacity:.72;margin-top:2px;transition:color .45s}
+.card .pms:empty{display:none}
 .card .cname{font-weight:500;font-size:clamp(12px,1.5vw,16px);opacity:.78;margin-top:4px;letter-spacing:.02em;transition:color .45s}
 .card .role{position:absolute;top:clamp(20px,3.6vw,40px);right:clamp(22px,4.4vw,52px);text-align:right;transition:color .45s}
 .card .role span{font-size:clamp(9px,1vw,11px);font-weight:700;letter-spacing:.22em;opacity:.75}
@@ -157,7 +159,8 @@ header.compact .byline{display:none}
 .sim{padding:0;aspect-ratio:2.8/1;min-height:0}
 .sim canvas{display:block;width:100%;height:100%}
 .sim .ratio{position:absolute;left:18px;bottom:14px;font-size:11px;font-weight:700;letter-spacing:.12em;padding:6px 10px;border-radius:999px;color:#fff;opacity:.9}
-.mix{position:absolute;top:14px;right:14px;border-radius:999px;padding:7px 14px;font-size:11px;font-weight:800;letter-spacing:.16em}
+.sim-btns{position:absolute;top:14px;right:14px;display:flex;gap:6px}
+.mix{border-radius:999px;padding:7px 14px;font-size:11px;font-weight:800;letter-spacing:.16em}
 .mix:hover{background:var(--glass-bg-strong)}
 .hint{text-align:center;color:rgba(255,255,255,.55);font-size:13px;margin:18px auto 0;letter-spacing:.02em}
 
@@ -210,7 +213,7 @@ header.compact .byline{display:none}
     <div class="cards">
       <article class="card" data-slot="ground">
         <p class="label">COLOR 0</p>
-        <div class="cname"></div>
+        <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>65% · MAIN</span></div>
         <div class="headline">HEADLINE</div>
         <div class="claim">Highlighted claim text</div>
@@ -219,7 +222,7 @@ header.compact .byline{display:none}
       </article>
       <article class="card" data-slot="second">
         <p class="label">COLOR 1</p>
-        <div class="cname"></div>
+        <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>25% · SECOND</span></div>
         <div class="headline">HEADLINE</div>
         <div class="claim">Highlighted claim text</div>
@@ -228,7 +231,7 @@ header.compact .byline{display:none}
       </article>
       <article class="card" data-slot="accent">
         <p class="label">COLOR 2</p>
-        <div class="cname"></div>
+        <div class="cname"></div><div class="pms"></div>
         <div class="role"><span>10% · ACCENT</span></div>
         <div class="headline">HEADLINE</div>
         <div class="claim">Highlighted claim text</div>
@@ -238,10 +241,10 @@ header.compact .byline{display:none}
       <article class="card sim" data-slot="sim" title="New pattern">
         <canvas id="simCanvas"></canvas>
         <div class="ratio glass" id="ratioBadge"></div>
-        <button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button>
+        <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.7</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.8</span></p>
   </section>
 </main>
 
@@ -443,6 +446,61 @@ function bestInkOn_DC(bgHex_DC){
   const dark_DC = Math.abs(apcaContrastLc_DC("#111111", bgHex_DC));
   const light_DC = Math.abs(apcaContrastLc_DC("#FFFFFF", bgHex_DC));
   return dark_DC >= light_DC ? "#111111" : "#FFFFFF";
+}
+
+/* ---------- 2b. Pantone (PMS) nearest match — CIELAB + ΔE2000 (Sharma et al. 2005) ---------- */
+function srgbToLab_DC(hex_DC){
+  const [r_DC,g_DC,b_DC] = hexToRgb_DC(hex_DC).map(srgbToLinear_DC);
+  const X_DC = (0.4124564*r_DC + 0.3575761*g_DC + 0.1804375*b_DC)/0.95047;
+  const Y_DC = (0.2126729*r_DC + 0.7151522*g_DC + 0.0721750*b_DC);
+  const Z_DC = (0.0193339*r_DC + 0.1191920*g_DC + 0.9503041*b_DC)/1.08883;
+  const f_DC = t_DC => t_DC > 216/24389 ? Math.cbrt(t_DC) : (24389/27*t_DC + 16)/116;
+  const fx_DC=f_DC(X_DC), fy_DC=f_DC(Y_DC), fz_DC=f_DC(Z_DC);
+  return [116*fy_DC-16, 500*(fx_DC-fy_DC), 200*(fy_DC-fz_DC)];
+}
+function deltaE2000_DC(lab1_DC, lab2_DC){
+  const [L1_DC,a1_DC,b1_DC]=lab1_DC, [L2_DC,a2_DC,b2_DC]=lab2_DC, rad_DC=Math.PI/180;
+  const C1_DC=Math.hypot(a1_DC,b1_DC), C2_DC=Math.hypot(a2_DC,b2_DC), Cm_DC=(C1_DC+C2_DC)/2;
+  const G_DC=0.5*(1-Math.sqrt(Math.pow(Cm_DC,7)/(Math.pow(Cm_DC,7)+Math.pow(25,7))));
+  const a1p_DC=(1+G_DC)*a1_DC, a2p_DC=(1+G_DC)*a2_DC;
+  const C1p_DC=Math.hypot(a1p_DC,b1_DC), C2p_DC=Math.hypot(a2p_DC,b2_DC);
+  const hue_DC=(b_DC,a_DC)=>{ if(!b_DC&&!a_DC) return 0; const h_DC=Math.atan2(b_DC,a_DC)/rad_DC; return h_DC<0?h_DC+360:h_DC; };
+  const h1p_DC=hue_DC(b1_DC,a1p_DC), h2p_DC=hue_DC(b2_DC,a2p_DC);
+  const dLp_DC=L2_DC-L1_DC, dCp_DC=C2p_DC-C1p_DC;
+  let dhp_DC=0; if (C1p_DC*C2p_DC){ dhp_DC=h2p_DC-h1p_DC; if(dhp_DC>180) dhp_DC-=360; else if(dhp_DC<-180) dhp_DC+=360; }
+  const dHp_DC=2*Math.sqrt(C1p_DC*C2p_DC)*Math.sin(dhp_DC*rad_DC/2);
+  const Lmp_DC=(L1_DC+L2_DC)/2, Cmp_DC=(C1p_DC+C2p_DC)/2;
+  let hmp_DC=h1p_DC+h2p_DC;
+  if (C1p_DC*C2p_DC){ if (Math.abs(h1p_DC-h2p_DC)>180) hmp_DC += (hmp_DC<360?360:-360); hmp_DC/=2; }
+  const T_DC=1-0.17*Math.cos((hmp_DC-30)*rad_DC)+0.24*Math.cos(2*hmp_DC*rad_DC)+0.32*Math.cos((3*hmp_DC+6)*rad_DC)-0.20*Math.cos((4*hmp_DC-63)*rad_DC);
+  const dTh_DC=30*Math.exp(-Math.pow((hmp_DC-275)/25,2));
+  const Rc_DC=2*Math.sqrt(Math.pow(Cmp_DC,7)/(Math.pow(Cmp_DC,7)+Math.pow(25,7)));
+  const Sl_DC=1+0.015*Math.pow(Lmp_DC-50,2)/Math.sqrt(20+Math.pow(Lmp_DC-50,2)), Sc_DC=1+0.045*Cmp_DC, Sh_DC=1+0.015*Cmp_DC*T_DC;
+  const Rt_DC=-Math.sin(2*dTh_DC*rad_DC)*Rc_DC;
+  return Math.sqrt(Math.pow(dLp_DC/Sl_DC,2)+Math.pow(dCp_DC/Sc_DC,2)+Math.pow(dHp_DC/Sh_DC,2)+Rt_DC*(dCp_DC/Sc_DC)*(dHp_DC/Sh_DC));
+}
+let pantoneLabCache_DC = null;
+function findClosestPantone_DC(hex_DC){
+  const table_DC = window.PANTONE_TABLE_DC;
+  if (!Array.isArray(table_DC) || !table_DC.length) return null;
+  if (!pantoneLabCache_DC) pantoneLabCache_DC = table_DC.map(([n_DC,h_DC]) => [n_DC, h_DC, srgbToLab_DC(h_DC)]);
+  const lab_DC = srgbToLab_DC(hex_DC); let best_DC = null;
+  for (const [n_DC,h_DC,l_DC] of pantoneLabCache_DC){ const d_DC = deltaE2000_DC(lab_DC,l_DC); if (!best_DC || d_DC < best_DC.dE) best_DC = { name:n_DC, hex:h_DC, dE:d_DC }; }
+  return best_DC;
+}
+/* Optional LOCAL-ONLY data file (kept out of the public repo): pantone_DC.js defines
+   window.PANTONE_TABLE_DC = [["PANTONE xxx C","#RRGGBB"], ...]. Only requested when opened from disk. */
+function loadLocalPantoneTable_DC(){
+  if (location.protocol !== "file:") return;
+  const sc_DC = document.createElement("script");
+  sc_DC.src = "pantone_DC.js";
+  sc_DC.onload = () => { pantoneLabCache_DC = null; if (state_DC && state_DC.view !== "grid") renderPalette_DC(); };
+  document.head.appendChild(sc_DC);
+}
+function pantoneLabel_DC(hex_DC){
+  const m_DC = findClosestPantone_DC(hex_DC);
+  if (!m_DC) return "";
+  return `≈ ${m_DC.name} · ΔE ${m_DC.dE.toFixed(1)}${m_DC.dE > 3 ? " (loose)" : ""}`;
 }
 
 /* ---------- 3. Colour objects + families ---------- */
@@ -858,6 +916,8 @@ function renderPalette_DC(){
     el_DC.querySelector(".label").style.color = slot_DC === "ground" ? s_DC.hex : ink_DC;
     el_DC.querySelector(".cname").textContent = c_DC.name;
     el_DC.querySelector(".cname").style.color = ink_DC;
+    el_DC.querySelector(".pms").textContent = pantoneLabel_DC(c_DC.hex);
+    el_DC.querySelector(".pms").style.color = ink_DC;
     el_DC.querySelector(".role").style.color = ink_DC;
     el_DC.querySelector(".tools").style.color = ink_DC;
     el_DC.querySelector(".hex").textContent = c_DC.hex;
@@ -900,6 +960,7 @@ function fillDetails_DC(dl_DC, slot_DC, c_DC){
     ["NAME", c_DC.name], ["HEX", c_DC.hex], ["RGB", `${r_DC}, ${g_DC}, ${b_DC}`],
     ["CMYK", "≈ " + rgbToCmykApprox_DC(c_DC.hex).join(", ")],
     ["OKLCH", `${(c_DC.L*100).toFixed(1)}% ${c_DC.C.toFixed(3)} ${c_DC.H.toFixed(0)}°`],
+    ...(pantoneLabel_DC(c_DC.hex) ? [["PANTONE", pantoneLabel_DC(c_DC.hex)]] : []),
     ["CONTRAST", contrast_DC]
   ];
   dl_DC.innerHTML = rows_DC.map(([k_DC,v_DC]) => `<dt>${k_DC}</dt><dd>${v_DC}</dd>`).join("");
@@ -1037,6 +1098,10 @@ function mappedPalette_DC(st_DC){
   const roles_DC = [st_DC.ground, st_DC.second, st_DC.accent], perm_DC = MIX_PERMUTATIONS_DC[(st_DC.mix || 0) % 6];
   return { ground:roles_DC[perm_DC[0]], second:roles_DC[perm_DC[1]], accent:roles_DC[perm_DC[2]] };
 }
+function resetSimulationMix_DC(){
+  if (!(state_DC.mix || 0)){ showToast_DC("Already 65 / 25 / 10"); return; }
+  pushHistory_DC({ ...state_DC, mix:0, _strokeScale_DC:undefined, _coverage_DC:undefined });
+}
 function mixSimulationColors_DC(){
   pushHistory_DC({ ...state_DC, mix:((state_DC.mix || 0) + 1) % 6, _strokeScale_DC:undefined, _coverage_DC:undefined });
 }
@@ -1053,6 +1118,7 @@ function renderSimulation_DC(){
   badge_DC.textContent = `${cv_DC[0]} · ${cv_DC[1]} · ${cv_DC[2]}`;
   badge_DC.style.color = bestInkOn_DC(sim_DC.ground.hex);
   document.getElementById("btnMix").style.color = bestInkOn_DC(sim_DC.ground.hex);
+  document.getElementById("btnResetMix").style.color = bestInkOn_DC(sim_DC.ground.hex);
   badge_DC.title = "Measured area of background / curve / rosette in this illustration";
 }
 
@@ -1061,7 +1127,8 @@ function paletteAsText_DC(){
   const roles_DC = [["65% MAIN", state_DC.ground],["25% SECOND", state_DC.second],["10% ACCENT", state_DC.accent]];
   return "COLORADO palette\n" + roles_DC.map(([role_DC,c_DC]) => {
     const rgb_DC = hexToRgb_DC(c_DC.hex).map(v_DC=>Math.round(v_DC*255)).join(",");
-    return `${role_DC.padEnd(11)} ${c_DC.name.padEnd(20)} ${c_DC.hex}  RGB ${rgb_DC}  CMYK≈ ${rgbToCmykApprox_DC(c_DC.hex).join(",")}`;
+    const pms_DC = pantoneLabel_DC(c_DC.hex);
+    return `${role_DC.padEnd(11)} ${c_DC.name.padEnd(20)} ${c_DC.hex}  RGB ${rgb_DC}  CMYK≈ ${rgbToCmykApprox_DC(c_DC.hex).join(",")}${pms_DC ? "  " + pms_DC : ""}`;
   }).join("\n");
 }
 async function copyTextToClipboard_DC(text_DC){
@@ -1178,6 +1245,7 @@ function wireBottomBar_DC(){
   document.addEventListener("click", closeDownloadMenu_DC);
   document.getElementById("logo").addEventListener("click", handleLogoClick_DC);
   document.getElementById("btnMix").addEventListener("click", e_DC => { e_DC.stopPropagation(); mixSimulationColors_DC(); });
+  document.getElementById("btnResetMix").addEventListener("click", e_DC => { e_DC.stopPropagation(); resetSimulationMix_DC(); });
   document.addEventListener("keydown", e_DC => {
     if (!history_DC.length) return;
     const mod_DC = e_DC.metaKey || e_DC.ctrlKey;
@@ -1215,6 +1283,7 @@ function updateHeaderCompact_DC(){
   if (now_DC !== was_DC){ h_DC.classList.toggle("compact", now_DC); fitLogoToContent_DC(); }
 }
 function initColoradoApp_DC(){
+  loadLocalPantoneTable_DC();
   buildFamilyChips_DC();
   resetGrid_DC();
   sentinelObserver_DC.observe(document.getElementById("sentinel"));
