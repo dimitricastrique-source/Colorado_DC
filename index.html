@@ -40,7 +40,14 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
   font-family:"Boldonse",sans-serif;font-weight:400;color:var(--ink);
   margin:0;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;
   font-size:clamp(34px, 11.2vw, 150px);text-align:center;cursor:pointer;user-select:none;
-  padding-top:.08em;
+  padding-top:.08em;margin-bottom:.1em;
+}
+.logo-text{display:inline-block;transform-origin:50% 0;transform:scaleY(var(--logo-stretch,1.12))}
+.last-o{position:relative;display:inline-block}
+.byline{
+  position:absolute;left:50%;top:var(--byline-top,50%);transform:translate(-50%,-50%) scaleY(calc(1 / var(--logo-stretch,1.12)));
+  font-family:"Inter",sans-serif;font-weight:800;font-size:max(6.5px,.072em);line-height:1.12;letter-spacing:.08em;
+  color:#f4f4f4;text-align:center;white-space:nowrap;pointer-events:none;
 }
 
 /* ---------- page 1 ---------- */
@@ -97,7 +104,6 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
 .card .label{font-weight:800;font-size:clamp(15px,2.4vw,30px);letter-spacing:.01em;margin:0;transition:color .45s}
 .card .cname{font-weight:500;font-size:clamp(12px,1.5vw,16px);opacity:.78;margin-top:4px;letter-spacing:.02em;transition:color .45s}
 .card .role{position:absolute;top:clamp(20px,3.6vw,40px);right:clamp(22px,4.4vw,52px);text-align:right;transition:color .45s}
-.card .role b{display:block;font-family:"Boldonse",sans-serif;font-weight:400;font-size:clamp(18px,3vw,36px);line-height:1.3}
 .card .role span{font-size:clamp(9px,1vw,11px);font-weight:700;letter-spacing:.22em;opacity:.75}
 .headline{
   font-family:"Boldonse",sans-serif;font-weight:400;margin:clamp(8px,1.6vw,16px) 0 0;
@@ -108,20 +114,29 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
   display:inline-block;margin-top:clamp(2px,.8vw,8px);font-weight:900;text-transform:uppercase;letter-spacing:.03em;
   font-size:clamp(13px,2.5vw,30px);transition:color .45s, background-color .45s;border-radius:999px;
 }
-.claim.on-pill{padding:.25em .75em}
-.pill{
+.claim{padding:.25em .75em}
+.tools{
   position:absolute;right:clamp(16px,2.6vw,30px);bottom:clamp(16px,2.6vw,30px);
-  display:flex;align-items:center;gap:6px;border-radius:999px;padding:5px 5px 5px 18px;
-  font-size:clamp(14px,2.1vw,24px);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em;
-  transition:color .45s;
+  display:flex;flex-direction:column;align-items:flex-end;gap:8px;transition:color .45s;
+}
+.tone-btns{display:flex;gap:6px}
+.tone{
+  border-radius:999px;padding:5px 10px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:inherit;transition:background .15s, transform .12s;
+}
+.tone:hover{background:var(--glass-bg-strong)}
+.tone:active{transform:scale(.95)}
+.pill{
+  display:flex;align-items:center;gap:4px;border-radius:999px;padding:3px 3px 3px 13px;
+  font-size:clamp(12px,1.35vw,15px);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.03em;
 }
 @media (max-width:620px){
-  .pill{position:relative;right:auto;bottom:auto;margin:16px 0 0 auto;width:max-content}
+  .tools{position:relative;right:auto;bottom:auto;margin:16px 0 0 auto;width:max-content}
   .card{min-height:0}
 }
 .pill .hex{background:none;border:0;padding:4px 6px 4px 0;font-weight:500}
 .pill .plus{
-  width:clamp(30px,3.6vw,42px);height:clamp(30px,3.6vw,42px);border-radius:50%;border:1px solid rgba(255,255,255,.55);
+  width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.55);
   background:rgba(255,255,255,.55);color:#111;display:grid;place-items:center;font-size:1.05em;line-height:1;padding:0;
   transition:transform .25s;
 }
@@ -171,7 +186,7 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
 </head>
 <body>
 
-<header><h1 class="logo" id="logo" title="Start over">COLORADO</h1></header>
+<header><h1 class="logo" id="logo" title="Start over"><span class="logo-text" id="logoText">COLORAD<span class="last-o">O<span class="byline">BY<br>DIMITRI C.</span></span></span></h1></header>
 
 <main>
   <!-- PAGE 1 -->
@@ -188,25 +203,25 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
       <article class="card" data-slot="ground">
         <p class="label">COLOR 0</p>
         <div class="cname"></div>
-        <div class="role"><b>60%</b><span>MAIN</span></div>
+        <div class="role"><span>65% · MAIN</span></div>
         <div class="headline">HEADLINE</div>
         <div class="claim">Highlighted claim text</div>
         <dl class="details"></dl>
-        <div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div>
+        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="darker" title="Darker">Darker</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card" data-slot="second">
         <p class="label">COLOR 1</p>
         <div class="cname"></div>
-        <div class="role"><b>30%</b><span>SECOND</span></div>
+        <div class="role"><span>25% · SECOND</span></div>
         <dl class="details"></dl>
-        <div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div>
+        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="darker" title="Darker">Darker</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card" data-slot="accent">
         <p class="label">COLOR 2</p>
         <div class="cname"></div>
-        <div class="role"><b>10%</b><span>ACCENT</span></div>
+        <div class="role"><span>10% · ACCENT</span></div>
         <dl class="details"></dl>
-        <div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div>
+        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="darker" title="Darker">Darker</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card sim" data-slot="sim" title="New pattern">
         <canvas id="simCanvas"></canvas>
@@ -644,6 +659,42 @@ function redoPalette_DC(){ if (historyIndex_DC < history_DC.length-1){ historyIn
 function newPatternSeed_DC(){ return Math.floor(Math.random()*2**31); }
 function rememberRecent_DC(slot_DC, hex_DC){ const r_DC = recentHexes_DC[slot_DC]; r_DC.push(hex_DC); if (r_DC.length > 12) r_DC.shift(); }
 
+/* Darker / lighter: step OKLCH lightness, keep hue + chroma (gamut-clipped); refuse a step that breaks a contrast gate. */
+function paletteStillPasses_DC(p_DC){
+  return passesHeadlineGate_DC(p_DC.ground, p_DC.second) && passesAccentGate_DC(p_DC.ground, p_DC.second, p_DC.accent);
+}
+function makeToneVariant_DC(c_DC, direction_DC, step_DC){
+  const base_DC = c_DC.baseName || c_DC.name, tone_DC = (c_DC.tone || 0) + direction_DC;
+  const v_DC = makeColor_DC("", oklchToHexInGamut_DC(clamp01_DC(c_DC.L + direction_DC*step_DC), c_DC.C, c_DC.H), c_DC.curated);
+  v_DC.baseName = base_DC; v_DC.tone = tone_DC;
+  v_DC.name = tone_DC === 0 ? base_DC : `${base_DC} ${tone_DC > 0 ? "+" : "−"}${Math.abs(tone_DC)}`;
+  return v_DC;
+}
+function shiftSlotTone_DC(slot_DC, direction_DC){
+  for (const step_DC of [0.06, 0.035, 0.02]){
+    const v_DC = makeToneVariant_DC(state_DC[slot_DC], direction_DC, step_DC);
+    if (v_DC.hex === state_DC[slot_DC].hex) continue;
+    const next_DC = { ...state_DC, [slot_DC]:v_DC, _strokeScale_DC:undefined, _coverage_DC:undefined };
+    if (paletteStillPasses_DC(next_DC)){ pushHistory_DC(next_DC); return; }
+  }
+  showToast_DC(`Can't go ${direction_DC > 0 ? "lighter" : "darker"} without losing contrast`);
+}
+/* Same family: a colour of the same family and close hue (±20°), still passing every gate. */
+function suggestSameFamily_DC(slot_DC){
+  const cur_DC = state_DC[slot_DC], others_DC = { ...state_DC };
+  const pool_DC = LIBRARY_DC.filter(c_DC => c_DC.family === cur_DC.family);
+  for (let i_DC=0;i_DC<90;i_DC++){
+    const L_DC = clamp01_DC(cur_DC.L + randomBetween_DC(-0.14,0.14)), C_DC = Math.max(0.005, cur_DC.C * randomBetween_DC(0.6,1.35));
+    const c_DC = makeProceduralColor_DC(L_DC, C_DC, cur_DC.H + randomBetween_DC(-20,20));
+    if (c_DC.family === cur_DC.family) pool_DC.push(c_DC);
+  }
+  const ok_DC = pool_DC.filter(c_DC => c_DC.hex !== cur_DC.hex && deltaEOk_DC(c_DC,cur_DC) > 0.025 && deltaEOk_DC(c_DC,cur_DC) < 0.13 && Math.abs(c_DC.L-cur_DC.L) < 0.15 && hueDistance_DC(c_DC.H,cur_DC.H) <= 25 + (cur_DC.C < 0.04 ? 180 : 0)
+                                && paletteStillPasses_DC({ ...others_DC, [slot_DC]:c_DC }));
+  if (!ok_DC.length){ showToast_DC("No other tone in this family keeps the contrast"); return; }
+  ok_DC.sort((a_DC,b_DC) => (b_DC.curated - a_DC.curated) || (rand_DC() - 0.5));
+  const pick_DC = rand_DC() < 0.5 ? ok_DC[0] : pickRandom_DC(ok_DC);
+  pushHistory_DC({ ...state_DC, [slot_DC]:pick_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined });
+}
 function rerollSlot_DC(slot_DC){
   const s_DC = state_DC, next_DC = { ...s_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined };
   rememberRecent_DC(slot_DC, s_DC[slot_DC].hex);
@@ -716,13 +767,13 @@ function openPaletteForGround_DC(ground_DC){
   const p_DC = buildPaletteForGround_DC(ground_DC);
   history_DC = []; historyIndex_DC = -1;
   Object.keys(recentHexes_DC).forEach(k_DC => recentHexes_DC[k_DC] = []);
-  page1El_DC.hidden = true; page2El_DC.hidden = false; barEl_DC.hidden = false;
+  page1El_DC.hidden = true; page2El_DC.hidden = false; barEl_DC.hidden = false; fitLogoToContent_DC();
   window.scrollTo({ top:0 });
   pushHistory_DC({ ground:ground_DC, second:p_DC.second, accent:p_DC.accent, seed:newPatternSeed_DC() });
 }
 function startOver_DC(){
   closeDownloadMenu_DC();
-  page2El_DC.hidden = true; page1El_DC.hidden = false; barEl_DC.hidden = true;
+  page2El_DC.hidden = true; page1El_DC.hidden = false; barEl_DC.hidden = true; fitLogoToContent_DC();
   history_DC = []; historyIndex_DC = -1; state_DC = null;
   window.scrollTo({ top:0 });
   resetGrid_DC();
@@ -740,7 +791,7 @@ function renderPalette_DC(){
     el_DC.querySelector(".cname").textContent = c_DC.name;
     el_DC.querySelector(".cname").style.color = ink_DC;
     el_DC.querySelector(".role").style.color = ink_DC;
-    el_DC.querySelector(".pill").style.color = ink_DC;
+    el_DC.querySelector(".tools").style.color = ink_DC;
     el_DC.querySelector(".hex").textContent = c_DC.hex;
     fillDetails_DC(el_DC.querySelector(".details"), slot_DC, c_DC);
     el_DC.querySelector(".details").style.color = ink_DC;
@@ -750,11 +801,10 @@ function renderPalette_DC(){
   c0_DC.querySelector(".label").style.color = bestInkOn_DC(g_DC.hex);
   c0_DC.querySelector(".headline").style.color = s_DC.hex;
   const claim_DC = c0_DC.querySelector(".claim");
-  if (wcagContrastRatio_DC(a_DC.hex, g_DC.hex) >= MIN_ACCENT_WCAG_DC){
-    claim_DC.classList.remove("on-pill"); claim_DC.style.backgroundColor = "transparent"; claim_DC.style.color = a_DC.hex;
-  } else { // accent too weak on the 60% → set it on the 30%
-    claim_DC.classList.add("on-pill"); claim_DC.style.backgroundColor = s_DC.hex; claim_DC.style.color = a_DC.hex;
-  }
+  // Highlight chip: accent (10%) fill, text in the palette colour that reads best on it (gate guarantees >= 3:1 for one of them)
+  const claimInk_DC = [s_DC.hex, g_DC.hex].sort((x_DC,y_DC) => wcagContrastRatio_DC(y_DC,a_DC.hex) - wcagContrastRatio_DC(x_DC,a_DC.hex))[0];
+  claim_DC.style.backgroundColor = a_DC.hex;
+  claim_DC.style.color = wcagContrastRatio_DC(claimInk_DC, a_DC.hex) >= MIN_ACCENT_WCAG_DC ? claimInk_DC : bestInkOn_DC(a_DC.hex);
   renderSimulation_DC();
   document.getElementById("btnUndo").disabled = historyIndex_DC <= 0;
   document.getElementById("btnRedo").disabled = historyIndex_DC >= history_DC.length-1;
@@ -790,47 +840,64 @@ function catmullRomPath_DC(ctx_DC, pts_DC){
 }
 /* Each generator returns a list of polylines (in 0..W, 0..H) that get stroked thick & round. */
 const PATTERN_GENERATORS_DC = {
-  worms(rng_DC,W_DC,H_DC){
-    const lines_DC=[], n_DC = 2 + Math.floor(rng_DC()*2);
+  /* Flowing ribbons crossing the frame, like the mockup's thick organic line. */
+  ribbons(rng_DC,W_DC,H_DC){
+    const lines_DC=[], n_DC = 1 + Math.floor(rng_DC()*2);
     for (let k_DC=0;k_DC<n_DC;k_DC++){
-      const pts_DC=[], m_DC = 5 + Math.floor(rng_DC()*3);
-      let x_DC = randomBetween_DC(-0.1,0.3,rng_DC)*W_DC + k_DC*W_DC/n_DC, y_DC = randomBetween_DC(-0.2,1.2,rng_DC)*H_DC;
-      for (let i_DC=0;i_DC<m_DC;i_DC++){ pts_DC.push([x_DC,y_DC]); x_DC += randomBetween_DC(-0.12,0.22,rng_DC)*W_DC; y_DC = randomBetween_DC(-0.15,1.15,rng_DC)*H_DC; }
+      const y0_DC = randomBetween_DC(0.2,0.8,rng_DC)*H_DC, a1_DC = randomBetween_DC(0.25,0.55,rng_DC)*H_DC, a2_DC = randomBetween_DC(0.05,0.18,rng_DC)*H_DC;
+      const f1_DC = randomBetween_DC(0.5,1.2,rng_DC), f2_DC = randomBetween_DC(1.2,2.0,rng_DC), p1_DC = rng_DC()*6.28, p2_DC = rng_DC()*6.28;
+      const ax_DC = randomBetween_DC(0.0,0.09,rng_DC)*W_DC, pts_DC=[];
+      for (let i_DC=0;i_DC<=240;i_DC++){ const t_DC=i_DC/240;
+        pts_DC.push([-0.1*W_DC + t_DC*1.2*W_DC + ax_DC*Math.sin(t_DC*6.28*f2_DC + p1_DC),
+                     y0_DC + a1_DC*Math.sin(t_DC*6.28*f1_DC + p1_DC) + a2_DC*Math.sin(t_DC*6.28*f2_DC + p2_DC)]); }
       lines_DC.push(pts_DC);
     }
+    return lines_DC;
+  },
+  /* Worm: a 'turtle' walk whose curvature changes smoothly (sum of sines) -> no cusps, always fluid. */
+  worm(rng_DC,W_DC,H_DC){
+    const lines_DC=[], pts_DC=[], k1_DC = randomBetween_DC(1.6,3.2,rng_DC), k2_DC = randomBetween_DC(0.4,1.2,rng_DC);
+    const f1_DC = randomBetween_DC(1.2,2.6,rng_DC), f2_DC = randomBetween_DC(3,5,rng_DC), p1_DC = rng_DC()*6.28, p2_DC = rng_DC()*6.28;
+    let x_DC = -0.08*W_DC, y_DC = randomBetween_DC(0.3,0.7,rng_DC)*H_DC, th_DC = randomBetween_DC(-0.6,0.6,rng_DC);
+    const total_DC = 2.6*W_DC, n_DC = 420, ds_DC = total_DC/n_DC;
+    for (let i_DC=0;i_DC<=n_DC;i_DC++){
+      const t_DC = i_DC/n_DC;
+      let kappa_DC = (k1_DC*Math.sin(6.28*f1_DC*t_DC + p1_DC) + k2_DC*Math.sin(6.28*f2_DC*t_DC + p2_DC)) / H_DC;
+      // gentle steering keeps the worm inside the frame and moving left -> right overall
+      const ny_DC = (y_DC - H_DC/2)/(H_DC/2), nx_DC = (x_DC - W_DC/2)/(W_DC/2);
+      kappa_DC += (-Math.sin(th_DC)*0.9 - ny_DC*1.4 - Math.max(0,-Math.cos(th_DC))*Math.sign(Math.sin(th_DC)||1)*1.5) / H_DC;
+      th_DC += kappa_DC*ds_DC; x_DC += Math.cos(th_DC)*ds_DC; y_DC += Math.sin(th_DC)*ds_DC;
+      pts_DC.push([x_DC,y_DC]);
+      if (x_DC > 1.12*W_DC) break;
+    }
+    lines_DC.push(pts_DC);
     return lines_DC;
   },
   waves(rng_DC,W_DC,H_DC){
-    const lines_DC=[], bands_DC = 2 + Math.floor(rng_DC()*3), amp_DC = randomBetween_DC(0.08,0.22,rng_DC)*H_DC;
-    const freq_DC = randomBetween_DC(1.2,3.2,rng_DC), phase_DC = rng_DC()*Math.PI*2, tilt_DC = randomBetween_DC(-0.25,0.25,rng_DC);
+    const lines_DC=[], bands_DC = 2, amp_DC = randomBetween_DC(0.1,0.24,rng_DC)*H_DC;
+    const freq_DC = randomBetween_DC(1.0,2.4,rng_DC), phase_DC = rng_DC()*Math.PI*2, tilt_DC = randomBetween_DC(-0.3,0.3,rng_DC), mod_DC = randomBetween_DC(0.3,0.8,rng_DC);
     for (let b_DC=0;b_DC<bands_DC;b_DC++){
       const pts_DC=[], y0_DC = (b_DC+0.5)/bands_DC*H_DC;
-      for (let i_DC=0;i_DC<=40;i_DC++){ const t_DC=i_DC/40, x_DC = -0.05*W_DC + t_DC*1.1*W_DC;
-        pts_DC.push([x_DC, y0_DC + Math.sin(t_DC*freq_DC*Math.PI*2 + phase_DC + b_DC*0.9)*amp_DC + (t_DC-0.5)*tilt_DC*H_DC]); }
+      for (let i_DC=0;i_DC<=160;i_DC++){ const t_DC=i_DC/160, x_DC = -0.05*W_DC + t_DC*1.1*W_DC;
+        const env_DC = 1 - mod_DC*0.5*(1+Math.cos(t_DC*6.28*0.8 + b_DC));
+        pts_DC.push([x_DC, y0_DC + Math.sin(t_DC*freq_DC*Math.PI*2 + phase_DC + b_DC*0.9)*amp_DC*env_DC + (t_DC-0.5)*tilt_DC*H_DC]); }
       lines_DC.push(pts_DC);
     }
     return lines_DC;
   },
-  arcs(rng_DC,W_DC,H_DC){
-    const lines_DC=[], cx_DC = pickRandom_DC([0,1,0.5],rng_DC)*W_DC, cy_DC = pickRandom_DC([0,1],rng_DC)*H_DC;
-    const rings_DC = 3 + Math.floor(rng_DC()*3), gap_DC = randomBetween_DC(0.28,0.42,rng_DC)*H_DC, r0_DC = randomBetween_DC(0.2,0.5,rng_DC)*H_DC;
-    for (let k_DC=0;k_DC<rings_DC;k_DC++){ const r_DC = r0_DC + k_DC*gap_DC, pts_DC=[];
-      for (let i_DC=0;i_DC<=64;i_DC++){ const a_DC=i_DC/64*Math.PI*2; pts_DC.push([cx_DC+Math.cos(a_DC)*r_DC, cy_DC+Math.sin(a_DC)*r_DC]); }
-      lines_DC.push(pts_DC); }
-    return lines_DC;
-  },
   loops(rng_DC,W_DC,H_DC){
-    const lines_DC=[], pts_DC=[], loops_DC = 3 + Math.floor(rng_DC()*3), r_DC = randomBetween_DC(0.18,0.3,rng_DC)*H_DC;
-    const cy_DC = randomBetween_DC(0.35,0.65,rng_DC)*H_DC, wob_DC = randomBetween_DC(0.05,0.2,rng_DC)*H_DC;
-    for (let i_DC=0;i_DC<=200;i_DC++){ const t_DC=i_DC/200, a_DC=t_DC*loops_DC*Math.PI*2;
-      pts_DC.push([-0.05*W_DC + t_DC*1.1*W_DC + Math.cos(a_DC)*r_DC*1.2, cy_DC + Math.sin(a_DC)*r_DC + Math.sin(t_DC*Math.PI*2)*wob_DC]); }
+    const lines_DC=[], pts_DC=[], loops_DC = 2 + Math.floor(rng_DC()*2), r_DC = randomBetween_DC(0.2,0.32,rng_DC)*H_DC;
+    const cy_DC = randomBetween_DC(0.35,0.65,rng_DC)*H_DC, wob_DC = randomBetween_DC(0.08,0.22,rng_DC)*H_DC, wf_DC = randomBetween_DC(0.6,1.4,rng_DC);
+    for (let i_DC=0;i_DC<=300;i_DC++){ const t_DC=i_DC/300, a_DC=t_DC*loops_DC*Math.PI*2;
+      pts_DC.push([-0.08*W_DC + t_DC*1.16*W_DC + Math.cos(a_DC)*r_DC*1.25, cy_DC + Math.sin(a_DC)*r_DC + Math.sin(t_DC*6.28*wf_DC)*wob_DC]); }
     lines_DC.push(pts_DC);
     return lines_DC;
   },
   meander(rng_DC,W_DC,H_DC){
-    const lines_DC=[], cols_DC = 3 + Math.floor(rng_DC()*3);
-    for (let k_DC=0;k_DC<cols_DC;k_DC++){ const x0_DC = (k_DC+0.5)/cols_DC*W_DC, sway_DC = randomBetween_DC(0.04,0.09,rng_DC)*W_DC, pts_DC=[];
-      for (let i_DC=0;i_DC<=30;i_DC++){ const t_DC=i_DC/30; pts_DC.push([x0_DC + Math.sin(t_DC*Math.PI*randomBetween_DC(1.6,2.4,rng_DC)+k_DC)*sway_DC, -0.1*H_DC + t_DC*1.2*H_DC]); }
+    const lines_DC=[], cols_DC = 2 + Math.floor(rng_DC()*2);
+    for (let k_DC=0;k_DC<cols_DC;k_DC++){
+      const x0_DC = (k_DC+0.5)/cols_DC*W_DC, sway_DC = randomBetween_DC(0.05,0.11,rng_DC)*W_DC, f_DC = randomBetween_DC(0.8,1.6,rng_DC), ph_DC = rng_DC()*6.28, pts_DC=[];
+      for (let i_DC=0;i_DC<=120;i_DC++){ const t_DC=i_DC/120; pts_DC.push([x0_DC + Math.sin(t_DC*6.28*f_DC + ph_DC)*sway_DC, -0.15*H_DC + t_DC*1.3*H_DC]); }
       lines_DC.push(pts_DC); }
     return lines_DC;
   }
@@ -874,12 +941,13 @@ function measureCoverage_DC(palette_DC, seed_DC, strokeScale_DC){
   }
   const total_DC = W_DC*H_DC; return counts_DC.map(n_DC => n_DC/total_DC);
 }
-function findStrokeScaleFor30_DC(palette_DC, seed_DC){
-  let lo_DC=0.03, hi_DC=0.6, best_DC=0.18, cov_DC=null;
+const TARGET_SECOND_AREA_DC = 0.25; // 65 / 25 / 10
+function findStrokeScaleForTarget_DC(palette_DC, seed_DC){
+  let lo_DC=0.03, hi_DC=0.34, best_DC=0.18, cov_DC=null;
   for (let i_DC=0;i_DC<9;i_DC++){
     const mid_DC=(lo_DC+hi_DC)/2; cov_DC = measureCoverage_DC(palette_DC, seed_DC, mid_DC); best_DC = mid_DC;
-    if (Math.abs(cov_DC[1]-0.30) < 0.012) break;
-    if (cov_DC[1] < 0.30) lo_DC = mid_DC; else hi_DC = mid_DC;
+    if (Math.abs(cov_DC[1]-TARGET_SECOND_AREA_DC) < 0.012) break;
+    if (cov_DC[1] < TARGET_SECOND_AREA_DC) lo_DC = mid_DC; else hi_DC = mid_DC;
   }
   return { scale:best_DC, coverage:cov_DC };
 }
@@ -889,7 +957,7 @@ function renderSimulation_DC(){
   const rect_DC = simCanvas_DC.getBoundingClientRect(), dpr_DC = Math.min(window.devicePixelRatio || 1, 3);
   const W_DC = Math.max(10, Math.round(rect_DC.width*dpr_DC)), H_DC = Math.max(10, Math.round(rect_DC.height*dpr_DC));
   simCanvas_DC.width = W_DC; simCanvas_DC.height = H_DC;
-  if (state_DC._strokeScale_DC === undefined){ const r_DC = findStrokeScaleFor30_DC(state_DC, state_DC.seed); state_DC._strokeScale_DC = r_DC.scale; state_DC._coverage_DC = r_DC.coverage; }
+  if (state_DC._strokeScale_DC === undefined){ const r_DC = findStrokeScaleForTarget_DC(state_DC, state_DC.seed); state_DC._strokeScale_DC = r_DC.scale; state_DC._coverage_DC = r_DC.coverage; }
   drawIllustration_DC(simCanvas_DC.getContext("2d"), W_DC, H_DC, state_DC, state_DC.seed, state_DC._strokeScale_DC);
   const cv_DC = state_DC._coverage_DC.map(v_DC => Math.round(v_DC*100));
   const badge_DC = document.getElementById("ratioBadge");
@@ -900,7 +968,7 @@ function renderSimulation_DC(){
 
 /* ---------- 10. Export: clipboard, PNG, ASE, CSS ---------- */
 function paletteAsText_DC(){
-  const roles_DC = [["60% MAIN", state_DC.ground],["30% SECOND", state_DC.second],["10% ACCENT", state_DC.accent]];
+  const roles_DC = [["65% MAIN", state_DC.ground],["25% SECOND", state_DC.second],["10% ACCENT", state_DC.accent]];
   return "COLORADO palette\n" + roles_DC.map(([role_DC,c_DC]) => {
     const rgb_DC = hexToRgb_DC(c_DC.hex).map(v_DC=>Math.round(v_DC*255)).join(",");
     return `${role_DC.padEnd(11)} ${c_DC.name.padEnd(20)} ${c_DC.hex}  RGB ${rgb_DC}  CMYK≈ ${rgbToCmykApprox_DC(c_DC.hex).join(",")}`;
@@ -931,7 +999,7 @@ async function exportPalettePng_DC(){
   const cnv_DC=document.createElement("canvas"); cnv_DC.width=W_DC; cnv_DC.height=H_DC; const ctx_DC=cnv_DC.getContext("2d");
   ctx_DC.fillStyle="#4f4f4f"; ctx_DC.fillRect(0,0,W_DC,H_DC);
   ctx_DC.fillStyle="#0b0b0b"; ctx_DC.font=`${fs_DC}px "Boldonse"`; ctx_DC.textBaseline="alphabetic"; ctx_DC.fillText("COLORADO", pad_DC, 60+fs_DC);
-  const rows_DC=[["60%","MAIN",state_DC.ground],["30%","SECOND",state_DC.second],["10%","ACCENT",state_DC.accent]];
+  const rows_DC=[["65%","MAIN",state_DC.ground],["25%","SECOND",state_DC.second],["10%","ACCENT",state_DC.accent]];
   let y_DC = top_DC;
   for (const [pct_DC, role_DC, c_DC] of rows_DC){
     const ink_DC=bestInkOn_DC(c_DC.hex);
@@ -939,8 +1007,7 @@ async function exportPalettePng_DC(){
     ctx_DC.fillStyle=ink_DC; ctx_DC.font='800 46px "Inter"'; ctx_DC.fillText(c_DC.name, pad_DC+50, y_DC+88);
     ctx_DC.font='500 28px "Inter"'; const rgb_DC=hexToRgb_DC(c_DC.hex).map(v_DC=>Math.round(v_DC*255)).join(", ");
     ctx_DC.fillText(`HEX ${c_DC.hex}    RGB ${rgb_DC}    CMYK≈ ${rgbToCmykApprox_DC(c_DC.hex).join(", ")}`, pad_DC+50, y_DC+rowH_DC-50);
-    ctx_DC.textAlign="right"; ctx_DC.font='52px "Boldonse"'; ctx_DC.fillText(pct_DC, pad_DC+cw_DC-50, y_DC+100);
-    ctx_DC.font='700 20px "Inter"'; ctx_DC.fillText(role_DC.split("").join(" "), pad_DC+cw_DC-50, y_DC+140); ctx_DC.textAlign="left";
+    ctx_DC.textAlign="right"; ctx_DC.font='700 22px "Inter"'; ctx_DC.fillText((pct_DC+" · "+role_DC).split("").join(String.fromCharCode(8202)), pad_DC+cw_DC-50, y_DC+80); ctx_DC.textAlign="left";
     y_DC += rowH_DC+rowGap_DC;
   }
   ctx_DC.save(); roundedRectPath_DC(ctx_DC,pad_DC,y_DC,cw_DC,simH_DC,44); ctx_DC.clip(); ctx_DC.translate(pad_DC,y_DC);
@@ -950,7 +1017,7 @@ async function exportPalettePng_DC(){
 /* Adobe Swatch Exchange v1.0 writer (big-endian). Colours saved as Global RGB swatches inside a named group. */
 function buildAseBlob_DC(){
   const colors_DC = [state_DC.ground, state_DC.second, state_DC.accent];
-  const labels_DC = ["60 " + state_DC.ground.name, "30 " + state_DC.second.name, "10 " + state_DC.accent.name];
+  const labels_DC = ["65 " + state_DC.ground.name, "25 " + state_DC.second.name, "10 " + state_DC.accent.name];
   const groupName_DC = "COLORADO " + colors_DC.map(c_DC=>c_DC.hex).join(" ");
   const bytes_DC = [];
   const u16_DC = v_DC => bytes_DC.push((v_DC>>8)&255, v_DC&255);
@@ -969,7 +1036,7 @@ function buildAseBlob_DC(){
   return new Blob([new Uint8Array(bytes_DC)], { type:"application/octet-stream" });
 }
 function paletteAsCss_DC(){
-  return `:root{\n  --color-main: ${state_DC.ground.hex}; /* ${state_DC.ground.name} 60% */\n  --color-second: ${state_DC.second.hex}; /* ${state_DC.second.name} 30% */\n  --color-accent: ${state_DC.accent.hex}; /* ${state_DC.accent.name} 10% */\n}`;
+  return `:root{\n  --color-main: ${state_DC.ground.hex}; /* ${state_DC.ground.name} 65% */\n  --color-second: ${state_DC.second.hex}; /* ${state_DC.second.name} 25% */\n  --color-accent: ${state_DC.accent.hex}; /* ${state_DC.accent.name} 10% */\n}`;
 }
 async function runDownloadAction_DC(action_DC){
   closeDownloadMenu_DC();
@@ -997,6 +1064,12 @@ function wireCardInteractions_DC(){
       if (slot_DC === "sim") pushHistory_DC({ ...state_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined });
       else rerollSlot_DC(slot_DC);
     });
+    card_DC.querySelectorAll(".tone").forEach(btn_DC => btn_DC.addEventListener("click", e_DC => { e_DC.stopPropagation();
+      const t_DC = btn_DC.dataset.tone;
+      if (t_DC === "darker") shiftSlotTone_DC(slot_DC, -1);
+      if (t_DC === "lighter") shiftSlotTone_DC(slot_DC, +1);
+      if (t_DC === "family") suggestSameFamily_DC(slot_DC);
+    }));
     const hexBtn_DC = card_DC.querySelector(".hex"), plusBtn_DC = card_DC.querySelector(".plus");
     if (hexBtn_DC) hexBtn_DC.addEventListener("click", async e_DC => { e_DC.stopPropagation();
       showToast_DC(await copyTextToClipboard_DC(hexBtn_DC.textContent) ? hexBtn_DC.textContent + " copied" : "Copy failed"); });
@@ -1004,7 +1077,7 @@ function wireCardInteractions_DC(){
       const dl_DC = card_DC.querySelector(".details"), open_DC = !dl_DC.classList.contains("open");
       dl_DC.classList.toggle("open", open_DC); plusBtn_DC.setAttribute("aria-expanded", open_DC ? "true":"false"); });
   });
-  document.querySelectorAll(".pill").forEach(p_DC => p_DC.addEventListener("click", e_DC => e_DC.stopPropagation()));
+  document.querySelectorAll(".tools").forEach(p_DC => p_DC.addEventListener("click", e_DC => e_DC.stopPropagation()));
 }
 function wireBottomBar_DC(){
   document.getElementById("btnUndo").addEventListener("click", undoPalette_DC);
@@ -1021,7 +1094,16 @@ function wireBottomBar_DC(){
     if (e_DC.key === "Escape") closeDownloadMenu_DC();
   });
   let resizeTimer_DC=null;
-  window.addEventListener("resize", () => { clearTimeout(resizeTimer_DC); resizeTimer_DC = setTimeout(renderSimulation_DC, 120); });
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer_DC); resizeTimer_DC = setTimeout(() => { fitLogoToContent_DC(); renderSimulation_DC(); }, 120); });
+}
+/* Size COLORADO so its width matches the cards/grid below; it is then stretched vertically (taller). */
+function fitLogoToContent_DC(){
+  const logoText_DC = document.getElementById("logoText"), logo_DC = document.getElementById("logo");
+  const target_DC = (!page2El_DC.hidden ? document.querySelector(".cards") : document.getElementById("grid")).getBoundingClientRect().width;
+  if (!target_DC) return;
+  logo_DC.style.fontSize = "100px";
+  const natural_DC = logoText_DC.getBoundingClientRect().width;
+  if (natural_DC) logo_DC.style.fontSize = (100 * target_DC / natural_DC).toFixed(2) + "px";
 }
 function initColoradoApp_DC(){
   buildFamilyChips_DC();
@@ -1030,6 +1112,8 @@ function initColoradoApp_DC(){
   wireCardInteractions_DC();
   wireBottomBar_DC();
   rosetteImg_DC.onload = () => { if (state_DC) renderSimulation_DC(); };
+  fitLogoToContent_DC();
+  document.fonts && document.fonts.ready.then(fitLogoToContent_DC);
   document.fonts && document.fonts.ready.then(() => { if (state_DC) renderSimulation_DC(); });
 }
 initColoradoApp_DC();
