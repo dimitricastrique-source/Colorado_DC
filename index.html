@@ -150,6 +150,13 @@ header.compact .byline{display:none}
   display:flex;align-items:center;gap:4px;border-radius:999px;padding:3px 3px 3px 13px;
   font-size:clamp(12px,1.35vw,15px);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.03em;
 }
+.hue-dots{display:grid;grid-template-columns:repeat(6,auto);justify-content:center;gap:0}
+.hue-dot{width:17px;height:17px;padding:3px;border:0;background:none;cursor:pointer;border-radius:50%;display:grid;place-items:center}
+.hue-dot i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.22), inset 0 0 0 1px rgba(255,255,255,.18);transition:transform .12s}
+.hue-dot:hover i{transform:scale(1.25)}
+.hue-dot:active i{transform:scale(.9)}
+.hue-dot.muted i{opacity:.3}
+.hue-dot[aria-current="true"] i{box-shadow:0 0 0 1.5px currentColor}
 @media (max-width:620px){
   /* compact phone layout: tools become one small row under the texts */
   .cards{gap:10px}
@@ -162,7 +169,11 @@ header.compact .byline{display:none}
   .headline{font-size:25px;margin-top:6px}
   .claim{font-size:12.5px;margin-top:3px}
   .tools{position:relative;right:auto;bottom:auto;margin:10px 0 0;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px}
-  .tone-btns{flex-direction:row;gap:4px}
+  .tone-btns{flex-direction:row;gap:4px;flex-basis:100%}
+  .hue-dots{order:3;display:flex;flex-wrap:nowrap}
+  .hue-dot{width:18px;height:18px;padding:4px}
+  .hue-dot i{width:10px;height:10px}
+  .tone-btns{order:1} .pill{order:2}
   .details{margin-top:8px;font-size:11px;line-height:1.6}
   .sim-btns{top:10px;right:10px;gap:5px}
 }
@@ -251,7 +262,7 @@ header.compact .byline{display:none}
         <div class="headline" contenteditable="false" spellcheck="false" data-edit="headline">HEADLINE</div>
         <div class="claim" contenteditable="false" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
-        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
+        <div class="tools"><div class="hue-dots" role="group" aria-label="Force a colour family"></div><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card" data-slot="second">
         <p class="label">COLOR 1</p>
@@ -260,7 +271,7 @@ header.compact .byline{display:none}
         <div class="headline" contenteditable="false" spellcheck="false" data-edit="headline">HEADLINE</div>
         <div class="claim" contenteditable="false" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
-        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
+        <div class="tools"><div class="hue-dots" role="group" aria-label="Force a colour family"></div><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card" data-slot="accent">
         <p class="label">COLOR 2</p>
@@ -269,7 +280,7 @@ header.compact .byline{display:none}
         <div class="headline" contenteditable="false" spellcheck="false" data-edit="headline">HEADLINE</div>
         <div class="claim" contenteditable="false" spellcheck="false" data-edit="claim">HIGHLIGHTED CLAIM TEXT</div>
         <dl class="details"></dl>
-        <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
+        <div class="tools"><div class="hue-dots" role="group" aria-label="Force a colour family"></div><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
       <article class="card sim" data-slot="sim" title="New pattern">
         <canvas id="simCanvas"></canvas>
@@ -277,7 +288,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.19</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.20</span></p>
   </section>
 </main>
 
@@ -838,6 +849,89 @@ function suggestSameFamily_DC(slot_DC){
   const pick_DC = rand_DC() < 0.5 ? ok_DC[0] : pickRandom_DC(ok_DC);
   pushHistory_DC({ ...state_DC, [slot_DC]:pick_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined });
 }
+/* Colour dots on each card: force a new suggestion for that card inside one family (Red, Orange, ... Black).
+   Same contrast rules as a normal tap; if nothing in that family can pass for this role, say so. */
+function familyCandidates_DC(family_DC, slot_DC){
+  const out_DC = LIBRARY_DC.filter(c_DC => c_DC.family === family_DC);
+  if (slot_DC === "ground") for (let i_DC=0;i_DC<120;i_DC++) out_DC.push(generateProceduralGround_DC(family_DC));
+  for (let i_DC=0;i_DC<900;i_DC++){
+    const L_DC = randomBetween_DC(0.12,0.98), H_DC = randomBetween_DC(0,360);
+    const C_DC = maxChromaInGamut_DC(L_DC, H_DC) * (slot_DC === "accent" ? randomBetween_DC(0.7,0.97) : Math.pow(rand_DC(), 2) * 0.8);
+    const c_DC = makeProceduralColor_DC(L_DC, C_DC, H_DC);
+    out_DC.push(c_DC);
+  }
+  return out_DC.filter(c_DC => c_DC.family === family_DC);
+}
+function rerollSlotInFamily_DC(slot_DC, family_DC){
+  const s_DC = state_DC, exclude_DC = new Set([s_DC.ground.hex, s_DC.second.hex, s_DC.accent.hex, ...recentHexes_DC[slot_DC]]);
+  const pass_DC = {
+    ground: g_DC => groundCanCarryHeadline_DC(g_DC) && passesHeadlineGate_DC(g_DC, s_DC.second) && passesAccentGate_DC(g_DC, s_DC.second, s_DC.accent),
+    second: c_DC => deltaEOk_DC(c_DC, s_DC.ground) > 0.08 && passesHeadlineGate_DC(s_DC.ground, c_DC) && passesAccentGate_DC(s_DC.ground, c_DC, s_DC.accent),
+    accent: a_DC => passesAccentGate_DC(s_DC.ground, s_DC.second, a_DC)
+  }[slot_DC];
+  const score_DC = {
+    ground: g_DC => scoreGroundSecondHarmony_DC(g_DC, s_DC.second) + scoreAccentHarmony_DC(g_DC, s_DC.second, s_DC.accent),
+    second: c_DC => scoreGroundSecondHarmony_DC(s_DC.ground, c_DC) + scoreAccentHarmony_DC(s_DC.ground, c_DC, s_DC.accent),
+    accent: a_DC => scoreAccentHarmony_DC(s_DC.ground, s_DC.second, a_DC)
+  }[slot_DC];
+  const scored_DC = familyCandidates_DC(family_DC, slot_DC).filter(pass_DC).map(c_DC => ({ color:c_DC, score:score_DC(c_DC) + jitter_DC() }));
+  const pick_DC = pickFromTopScored_DC(scored_DC, exclude_DC, 8);
+  if (!pick_DC && adaptOthersToForcedFamily_DC(slot_DC, family_DC)) return;
+  if (!pick_DC){
+    const neutral_DC = ["White","Gray","Black"].includes(family_DC);
+    showToast_DC(slot_DC === "accent" && neutral_DC ? `The 10% accent needs colour: no ${family_DC.toLowerCase()} accent`
+                                                    : `No ${family_DC.toLowerCase()} keeps the contrast with the other colours`);
+    return;
+  }
+  rememberRecent_DC(slot_DC, s_DC[slot_DC].hex);
+  pushHistory_DC({ ...s_DC, [slot_DC]:pick_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined });
+}
+/* When no colour of the chosen family fits the two current colours, keep the family the user asked for
+   and re-suggest the colour(s) that break the contrast rules instead (accent first, then the other). */
+function adaptOthersToForcedFamily_DC(slot_DC, family_DC){
+  const s_DC = state_DC, LABEL_DC = { ground:"COLOR 0", second:"COLOR 1", accent:"COLOR 2" };
+  const own_DC = { ground: g_DC => groundCanCarryHeadline_DC(g_DC), second: () => true, accent: a_DC => a_DC.C >= MIN_ACCENT_CHROMA_DC }[slot_DC];
+  const pool_DC = shuffleInPlace_DC(familyCandidates_DC(family_DC, slot_DC).filter(own_DC)).slice(0, 40);
+  for (const forced_DC of pool_DC){
+    const next_DC = { ...s_DC, [slot_DC]:forced_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined };
+    const changed_DC = [];
+    const ex_DC = () => new Set([next_DC.ground.hex, next_DC.second.hex, next_DC.accent.hex]);
+    if (slot_DC !== "second" && !passesHeadlineGate_DC(next_DC.ground, next_DC.second)){
+      const alt_DC = suggestSecond_DC(next_DC.ground, null, ex_DC()); if (!alt_DC) continue; next_DC.second = alt_DC; changed_DC.push("second");
+    }
+    if (slot_DC === "second" && !passesHeadlineGate_DC(next_DC.ground, next_DC.second)){
+      const alt_DC = LIBRARY_DC.concat(Array.from({length:60}, () => generateProceduralGround_DC(pickRandom_DC(FAMILIES_DC)[0])))
+        .filter(g_DC => groundCanCarryHeadline_DC(g_DC) && passesHeadlineGate_DC(g_DC, next_DC.second))
+        .sort((a_DC,b_DC) => scoreGroundSecondHarmony_DC(b_DC, next_DC.second) - scoreGroundSecondHarmony_DC(a_DC, next_DC.second))[0];
+      if (!alt_DC) continue; next_DC.ground = alt_DC; changed_DC.push("ground");
+    }
+    if (slot_DC !== "accent" && !passesAccentGate_DC(next_DC.ground, next_DC.second, next_DC.accent)){
+      next_DC.accent = suggestAccent_DC(next_DC.ground, next_DC.second, ex_DC()); changed_DC.push("accent");
+    }
+    if (slot_DC === "accent" && !passesAccentGate_DC(next_DC.ground, next_DC.second, next_DC.accent)) continue;
+    if (!paletteStillPasses_DC(next_DC) || next_DC[slot_DC].family !== family_DC) continue;
+    rememberRecent_DC(slot_DC, s_DC[slot_DC].hex);
+    pushHistory_DC(next_DC);
+    showToast_DC(`${family_DC} kept · ${changed_DC.map(k_DC => LABEL_DC[k_DC]).join(" & ")} adjusted for contrast`);
+    return true;
+  }
+  return false;
+}
+function buildCardHueDots_DC(){
+  document.querySelectorAll(".card").forEach(card_DC => {
+    const box_DC = card_DC.querySelector(".hue-dots"), slot_DC = card_DC.dataset.slot;
+    if (!box_DC) return;
+    FAMILIES_DC.forEach(([name_DC, dot_DC]) => {
+      const b_DC = document.createElement("button");
+      const neutralAccent_DC = slot_DC === "accent" && ["White","Gray","Black"].includes(name_DC);
+      b_DC.className = "hue-dot" + (neutralAccent_DC ? " muted" : ""); b_DC.dataset.family = name_DC;
+      b_DC.title = neutralAccent_DC ? name_DC + " (the 10% accent needs colour)" : name_DC; b_DC.setAttribute("aria-label", name_DC);
+      b_DC.innerHTML = `<i style="background:${dot_DC}"></i>`;
+      b_DC.addEventListener("click", e_DC => { e_DC.stopPropagation(); closeDownloadMenu_DC(); rerollSlotInFamily_DC(slot_DC, name_DC); });
+      box_DC.appendChild(b_DC);
+    });
+  });
+}
 function rerollSlot_DC(slot_DC){
   const s_DC = state_DC, next_DC = { ...s_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined };
   rememberRecent_DC(slot_DC, s_DC[slot_DC].hex);
@@ -962,6 +1056,7 @@ function renderPalette_DC(){
     el_DC.querySelector(".role").style.color = ink_DC;
     el_DC.querySelector(".tools").style.color = ink_DC;
     el_DC.querySelector(".hex").textContent = c_DC.hex;
+    el_DC.querySelectorAll(".hue-dot").forEach(b_DC => b_DC.setAttribute("aria-current", b_DC.dataset.family === c_DC.family ? "true" : "false"));
     fillDetails_DC(el_DC.querySelector(".details"), slot_DC, c_DC);
     el_DC.querySelector(".details").style.color = ink_DC;
   }
@@ -1432,6 +1527,7 @@ function initColoradoApp_DC(){
   wireEditableTexts_DC();
   loadLocalPantoneTable_DC();
   buildFamilyChips_DC();
+  buildCardHueDots_DC();
   resetGrid_DC();
   sentinelObserver_DC.observe(document.getElementById("sentinel"));
   wireCardInteractions_DC();
