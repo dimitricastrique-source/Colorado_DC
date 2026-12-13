@@ -241,7 +241,7 @@ header.compact .byline{display:none}
         <button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.4</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span id="appVersion">v3.5</span></p>
   </section>
 </main>
 
@@ -810,13 +810,16 @@ function goBackToGrid_DC(){
   if (state_DC && state_DC.view !== "grid") pushHistory_DC({ ...state_DC, view:"grid" });
   window.scrollTo({ top:0 });
 }
-/* START OVER: page 1, filter cleared, fresh grid. Undoable (undo brings the palette back). */
+/* START OVER (button, or 2nd click on COLORADO): full reset, like a fresh load — history wiped. */
 function startOver_DC(){
   closeDownloadMenu_DC();
-  if (state_DC) pushHistory_DC({ ...state_DC, view:"grid" }); else showPage_DC(1);
+  history_DC = []; historyIndex_DC = -1; state_DC = null;
+  Object.keys(recentHexes_DC).forEach(k_DC => recentHexes_DC[k_DC] = []);
+  showPage_DC(1);
+  updateHistoryButtons_DC();
   window.scrollTo({ top:0 });
   selectFamilyFilter_DC(null);
-  showToast_DC("Started over · ⌘Z to undo");
+  showToast_DC("Started all over");
 }
 function handleLogoClick_DC(){
   if (!page2El_DC.hidden) goBackToGrid_DC(); else startOver_DC();
