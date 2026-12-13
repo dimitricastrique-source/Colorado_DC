@@ -277,7 +277,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.15</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.16</span></p>
   </section>
 </main>
 
@@ -1187,6 +1187,26 @@ function triggerDownload_DC(blob_DC, filename_DC){
   setTimeout(() => URL.revokeObjectURL(url_DC), 4000);
 }
 function roundedRectPath_DC(ctx_DC,x_DC,y_DC,w_DC,h_DC,r_DC){ ctx_DC.beginPath(); ctx_DC.roundRect(x_DC,y_DC,w_DC,h_DC,r_DC); }
+/* PNG export: "BY / DIMITRI C." centred inside the counter of the last O, measured from the rendered font
+   (same proportions as on screen: Inter 800, 7.2% of the logo size, line-height 1.12, tracking .08em). */
+function drawBylineInLastO_DC(ctx_DC, logoSize_DC, logoX_DC, baselineY_DC){
+  ctx_DC.save();
+  ctx_DC.font = `${logoSize_DC}px "Boldonse"`;
+  const oLeft_DC = logoX_DC + ctx_DC.measureText("COLORAD").width;
+  const oMetrics_DC = ctx_DC.measureText("O");
+  const centerX_DC = oLeft_DC + (oMetrics_DC.actualBoundingBoxRight - oMetrics_DC.actualBoundingBoxLeft) / 2 - oMetrics_DC.actualBoundingBoxLeft;
+  const centerY_DC = baselineY_DC - (oMetrics_DC.actualBoundingBoxAscent - oMetrics_DC.actualBoundingBoxDescent) / 2;
+  const size_DC = logoSize_DC * 0.072, lineH_DC = size_DC * 1.12, track_DC = size_DC * 0.08;
+  ctx_DC.font = `800 ${size_DC}px "Inter"`; ctx_DC.fillStyle = "#0b0b0b"; ctx_DC.textBaseline = "middle"; ctx_DC.textAlign = "left";
+  ["BY", "DIMITRI C."].forEach((line_DC, i_DC) => {
+    const chars_DC = [...line_DC];
+    const width_DC = chars_DC.reduce((w_DC, ch_DC) => w_DC + ctx_DC.measureText(ch_DC).width, 0) + track_DC * (chars_DC.length - 1);
+    let x_DC = centerX_DC - width_DC / 2;
+    const y_DC = centerY_DC + (i_DC - 0.5) * lineH_DC;
+    chars_DC.forEach(ch_DC => { ctx_DC.fillText(ch_DC, x_DC, y_DC); x_DC += ctx_DC.measureText(ch_DC).width + track_DC; });
+  });
+  ctx_DC.restore();
+}
 async function exportPalettePng_DC(){
   await document.fonts.ready;
   const W_DC=1200, pad_DC=60, cw_DC=W_DC-pad_DC*2, rowH_DC=250, rowGap_DC=26;
@@ -1197,6 +1217,7 @@ async function exportPalettePng_DC(){
   const cnv_DC=document.createElement("canvas"); cnv_DC.width=W_DC; cnv_DC.height=H_DC; const ctx_DC=cnv_DC.getContext("2d");
   ctx_DC.fillStyle="#4f4f4f"; ctx_DC.fillRect(0,0,W_DC,H_DC);
   ctx_DC.fillStyle="#0b0b0b"; ctx_DC.font=`${fs_DC}px "Boldonse"`; ctx_DC.textBaseline="alphabetic"; ctx_DC.fillText("COLORADO", pad_DC, 60+fs_DC);
+  drawBylineInLastO_DC(ctx_DC, fs_DC, pad_DC, 60+fs_DC);
   const rows_DC=[["65%","MAIN",state_DC.ground],["25%","SECOND",state_DC.second],["10%","ACCENT",state_DC.accent]];
   let y_DC = top_DC;
   for (const [pct_DC, role_DC, c_DC] of rows_DC){
