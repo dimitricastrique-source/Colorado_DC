@@ -35,26 +35,32 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 
 /* ---------- header ---------- */
-header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,2vw,22px)}
+header{
+  position:sticky;top:0;z-index:16;padding:calc(env(safe-area-inset-top) + clamp(12px,2.6vw,30px)) 16px clamp(10px,1.6vw,16px);
+  background:rgba(79,79,79,.66);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+  border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:clamp(10px,2vw,22px);
+}
+header .logo{transition:font-size .25s ease}
+header.compact .byline{display:none}
 .logo{
   font-family:"Boldonse",sans-serif;font-weight:400;color:var(--ink);
   margin:0;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;
   font-size:clamp(34px, 11.2vw, 150px);text-align:center;cursor:pointer;user-select:none;
-  padding-top:.08em;margin-bottom:.1em;
+  padding-top:.06em;
 }
-.logo-text{display:inline-block;transform-origin:50% 0;transform:scaleY(var(--logo-stretch,1.12))}
+.logo-text{display:inline-block}
 .last-o{position:relative;display:inline-block}
 .byline{
-  position:absolute;left:50%;top:var(--byline-top,50%);transform:translate(-50%,-50%) scaleY(calc(1 / var(--logo-stretch,1.12)));
-  font-family:"Inter",sans-serif;font-weight:800;font-size:max(6.5px,.072em);line-height:1.12;letter-spacing:.08em;
-  color:#f4f4f4;text-align:center;white-space:nowrap;pointer-events:none;
+  position:absolute;left:50%;top:var(--byline-top,50%);transform:translate(-50%,-50%);
+  font-family:"Inter",sans-serif;font-weight:800;font-size:.072em;line-height:1.12;letter-spacing:.08em;
+  color:#0b0b0b;text-align:center;white-space:nowrap;pointer-events:none;
 }
 
 /* ---------- page 1 ---------- */
-.chips{display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:center;width:min(760px,var(--col));margin:6px auto 0;position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:15}
+.chips{display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:center;width:min(760px,var(--col));margin:6px auto 0}
 .chip{background:rgba(90,90,90,.30)}
 @media (max-width:620px){
-  .chips{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;width:100vw;padding:6px 16px 10px;gap:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chips{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;width:calc(100% + 32px);margin-left:-16px;padding:4px 16px 2px;gap:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none;font-size:14px;padding:8px 13px 8px 11px}
 }
@@ -117,11 +123,11 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
 .claim{padding:.25em .75em}
 .tools{
   position:absolute;right:clamp(16px,2.6vw,30px);bottom:clamp(16px,2.6vw,30px);
-  display:flex;flex-direction:column;align-items:flex-end;gap:8px;transition:color .45s;
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;width:max-content;transition:color .45s;
 }
-.tone-btns{display:flex;gap:6px}
+.tone-btns{display:flex;flex-direction:column;gap:6px}
 .tone{
-  border-radius:999px;padding:5px 10px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  border-radius:999px;padding:5px 12px;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
   color:inherit;transition:background .15s, transform .12s;
 }
 .tone:hover{background:var(--glass-bg-strong)}
@@ -151,6 +157,8 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
 .sim{padding:0;aspect-ratio:2.8/1;min-height:0}
 .sim canvas{display:block;width:100%;height:100%}
 .sim .ratio{position:absolute;left:18px;bottom:14px;font-size:11px;font-weight:700;letter-spacing:.12em;padding:6px 10px;border-radius:999px;color:#fff;opacity:.9}
+.mix{position:absolute;top:14px;right:14px;border-radius:999px;padding:7px 14px;font-size:11px;font-weight:800;letter-spacing:.16em}
+.mix:hover{background:var(--glass-bg-strong)}
 .hint{text-align:center;color:rgba(255,255,255,.55);font-size:13px;margin:18px auto 0;letter-spacing:.02em}
 
 /* ---------- bottom bar ---------- */
@@ -186,12 +194,12 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
 </head>
 <body>
 
-<header><h1 class="logo" id="logo" title="Start over"><span class="logo-text" id="logoText">COLORAD<span class="last-o">O<span class="byline">BY<br>DIMITRI C.</span></span></span></h1></header>
+<header id="siteHeader"><h1 class="logo" id="logo" title="Start over"><span class="logo-text" id="logoText">COLORAD<span class="last-o">O<span class="byline">BY<br>DIMITRI C.</span></span></span></h1>
+  <div class="chips" id="chips"></div></header>
 
 <main>
   <!-- PAGE 1 -->
   <section id="page1">
-    <div class="chips" id="chips"></div>
     <h2 class="subtitle">choose the background</h2>
     <div class="grid" id="grid"></div>
     <div id="sentinel"></div>
@@ -213,6 +221,8 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
         <p class="label">COLOR 1</p>
         <div class="cname"></div>
         <div class="role"><span>25% · SECOND</span></div>
+        <div class="headline">HEADLINE</div>
+        <div class="claim">Highlighted claim text</div>
         <dl class="details"></dl>
         <div class="tools"><div class="tone-btns"><button class="tone glass" data-tone="deeper" title="Deeper: a little darker and richer">Deeper</button><button class="tone glass" data-tone="lighter" title="Lighter">Lighter</button><button class="tone glass" data-tone="family" title="Same family / tones">Same family</button></div><div class="pill glass"><button class="hex" title="Copy HEX"></button><button class="plus" aria-expanded="false" title="Details">+</button></div></div>
       </article>
@@ -226,6 +236,7 @@ header{width:var(--col);margin:0 auto;padding:clamp(18px,4vw,48px) 0 clamp(10px,
       <article class="card sim" data-slot="sim" title="New pattern">
         <canvas id="simCanvas"></canvas>
         <div class="ratio glass" id="ratioBadge"></div>
+        <button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button>
       </article>
     </div>
     <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern</p>
@@ -686,11 +697,11 @@ function suggestSameFamily_DC(slot_DC){
   const cur_DC = state_DC[slot_DC], others_DC = { ...state_DC };
   const pool_DC = LIBRARY_DC.filter(c_DC => c_DC.family === cur_DC.family);
   for (let i_DC=0;i_DC<90;i_DC++){
-    const L_DC = clamp01_DC(cur_DC.L + randomBetween_DC(-0.14,0.14)), C_DC = Math.max(0.005, cur_DC.C * randomBetween_DC(0.6,1.35));
-    const c_DC = makeProceduralColor_DC(L_DC, C_DC, cur_DC.H + randomBetween_DC(-20,20));
+    const L_DC = clamp01_DC(cur_DC.L + randomBetween_DC(-0.08,0.08)), C_DC = Math.max(0.005, cur_DC.C * randomBetween_DC(0.8,1.22));
+    const c_DC = makeProceduralColor_DC(L_DC, C_DC, cur_DC.H + randomBetween_DC(-10,10));
     if (c_DC.family === cur_DC.family) pool_DC.push(c_DC);
   }
-  const ok_DC = pool_DC.filter(c_DC => c_DC.hex !== cur_DC.hex && deltaEOk_DC(c_DC,cur_DC) > 0.025 && deltaEOk_DC(c_DC,cur_DC) < 0.13 && Math.abs(c_DC.L-cur_DC.L) < 0.15 && hueDistance_DC(c_DC.H,cur_DC.H) <= 25 + (cur_DC.C < 0.04 ? 180 : 0)
+  const ok_DC = pool_DC.filter(c_DC => c_DC.hex !== cur_DC.hex && deltaEOk_DC(c_DC,cur_DC) > 0.022 && deltaEOk_DC(c_DC,cur_DC) < 0.09 && Math.abs(c_DC.L-cur_DC.L) < 0.1 && hueDistance_DC(c_DC.H,cur_DC.H) <= 12 + (cur_DC.C < 0.04 ? 180 : 0)
                                 && paletteStillPasses_DC({ ...others_DC, [slot_DC]:c_DC }));
   if (!ok_DC.length){ showToast_DC("No other tone in this family keeps the contrast"); return; }
   ok_DC.sort((a_DC,b_DC) => (b_DC.curated - a_DC.curated) || (rand_DC() - 0.5));
@@ -769,13 +780,15 @@ function openPaletteForGround_DC(ground_DC){
   const p_DC = buildPaletteForGround_DC(ground_DC);
   history_DC = []; historyIndex_DC = -1;
   Object.keys(recentHexes_DC).forEach(k_DC => recentHexes_DC[k_DC] = []);
-  page1El_DC.hidden = true; page2El_DC.hidden = false; barEl_DC.hidden = false; fitLogoToContent_DC();
+  page1El_DC.hidden = true; page2El_DC.hidden = false; barEl_DC.hidden = false; chipsEl_DC.hidden = true;
+  document.getElementById("siteHeader").classList.remove("compact"); fitLogoToContent_DC();
   window.scrollTo({ top:0 });
-  pushHistory_DC({ ground:ground_DC, second:p_DC.second, accent:p_DC.accent, seed:newPatternSeed_DC() });
+  pushHistory_DC({ ground:ground_DC, second:p_DC.second, accent:p_DC.accent, seed:newPatternSeed_DC(), mix:0 });
 }
 function startOver_DC(){
   closeDownloadMenu_DC();
-  page2El_DC.hidden = true; page1El_DC.hidden = false; barEl_DC.hidden = true; fitLogoToContent_DC();
+  page2El_DC.hidden = true; page1El_DC.hidden = false; barEl_DC.hidden = true; chipsEl_DC.hidden = false;
+  document.getElementById("siteHeader").classList.remove("compact"); fitLogoToContent_DC();
   history_DC = []; historyIndex_DC = -1; state_DC = null;
   window.scrollTo({ top:0 });
   resetGrid_DC();
@@ -807,6 +820,12 @@ function renderPalette_DC(){
   const claimInk_DC = [s_DC.hex, g_DC.hex].sort((x_DC,y_DC) => wcagContrastRatio_DC(y_DC,a_DC.hex) - wcagContrastRatio_DC(x_DC,a_DC.hex))[0];
   claim_DC.style.backgroundColor = a_DC.hex;
   claim_DC.style.color = wcagContrastRatio_DC(claimInk_DC, a_DC.hex) >= MIN_ACCENT_WCAG_DC ? claimInk_DC : bestInkOn_DC(a_DC.hex);
+  // card 1 (25%) typography demo: headline in the accent, claim chip in the 60% colour
+  const c1_DC = cardEl_DC("second");
+  c1_DC.querySelector(".headline").style.color = wcagContrastRatio_DC(a_DC.hex, s_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : g_DC.hex;
+  const claim1_DC = c1_DC.querySelector(".claim");
+  claim1_DC.style.backgroundColor = g_DC.hex;
+  claim1_DC.style.color = wcagContrastRatio_DC(a_DC.hex, g_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : s_DC.hex;
   renderSimulation_DC();
   document.getElementById("btnUndo").disabled = historyIndex_DC <= 0;
   document.getElementById("btnRedo").disabled = historyIndex_DC >= history_DC.length-1;
@@ -867,7 +886,7 @@ const PATTERN_GENERATORS_DC = {
       let kappa_DC = (k1_DC*Math.sin(6.28*f1_DC*t_DC + p1_DC) + k2_DC*Math.sin(6.28*f2_DC*t_DC + p2_DC)) / H_DC;
       // gentle steering keeps the worm inside the frame and moving left -> right overall
       const ny_DC = (y_DC - H_DC/2)/(H_DC/2), nx_DC = (x_DC - W_DC/2)/(W_DC/2);
-      kappa_DC += (-Math.sin(th_DC)*0.9 - ny_DC*1.4 - Math.max(0,-Math.cos(th_DC))*Math.sign(Math.sin(th_DC)||1)*1.5) / H_DC;
+      kappa_DC += (-Math.sin(th_DC)*(0.9 + 1.6*Math.max(0,-Math.cos(th_DC))) - ny_DC*1.4) / H_DC; // continuous steering = no kinks
       th_DC += kappa_DC*ds_DC; x_DC += Math.cos(th_DC)*ds_DC; y_DC += Math.sin(th_DC)*ds_DC;
       pts_DC.push([x_DC,y_DC]);
       if (x_DC > 1.12*W_DC) break;
@@ -954,18 +973,29 @@ function findStrokeScaleForTarget_DC(palette_DC, seed_DC){
   return { scale:best_DC, coverage:cov_DC };
 }
 const simCanvas_DC = document.getElementById("simCanvas");
+/* MIX: which palette colour plays background / curve / rosette. First the 3 rotations, then the 3 swaps. */
+const MIX_PERMUTATIONS_DC = [[0,1,2],[2,0,1],[1,2,0],[0,2,1],[1,0,2],[2,1,0]];
+function mappedPalette_DC(st_DC){
+  const roles_DC = [st_DC.ground, st_DC.second, st_DC.accent], perm_DC = MIX_PERMUTATIONS_DC[(st_DC.mix || 0) % 6];
+  return { ground:roles_DC[perm_DC[0]], second:roles_DC[perm_DC[1]], accent:roles_DC[perm_DC[2]] };
+}
+function mixSimulationColors_DC(){
+  pushHistory_DC({ ...state_DC, mix:((state_DC.mix || 0) + 1) % 6, _strokeScale_DC:undefined, _coverage_DC:undefined });
+}
 function renderSimulation_DC(){
   if (!state_DC) return;
   const rect_DC = simCanvas_DC.getBoundingClientRect(), dpr_DC = Math.min(window.devicePixelRatio || 1, 3);
   const W_DC = Math.max(10, Math.round(rect_DC.width*dpr_DC)), H_DC = Math.max(10, Math.round(rect_DC.height*dpr_DC));
   simCanvas_DC.width = W_DC; simCanvas_DC.height = H_DC;
-  if (state_DC._strokeScale_DC === undefined){ const r_DC = findStrokeScaleForTarget_DC(state_DC, state_DC.seed); state_DC._strokeScale_DC = r_DC.scale; state_DC._coverage_DC = r_DC.coverage; }
-  drawIllustration_DC(simCanvas_DC.getContext("2d"), W_DC, H_DC, state_DC, state_DC.seed, state_DC._strokeScale_DC);
+  const sim_DC = mappedPalette_DC(state_DC);
+  if (state_DC._strokeScale_DC === undefined){ const r_DC = findStrokeScaleForTarget_DC(sim_DC, state_DC.seed); state_DC._strokeScale_DC = r_DC.scale; state_DC._coverage_DC = r_DC.coverage; }
+  drawIllustration_DC(simCanvas_DC.getContext("2d"), W_DC, H_DC, sim_DC, state_DC.seed, state_DC._strokeScale_DC);
   const cv_DC = state_DC._coverage_DC.map(v_DC => Math.round(v_DC*100));
   const badge_DC = document.getElementById("ratioBadge");
   badge_DC.textContent = `${cv_DC[0]} · ${cv_DC[1]} · ${cv_DC[2]}`;
-  badge_DC.style.color = bestInkOn_DC(state_DC.ground.hex);
-  badge_DC.title = "Measured area of 60 / 30 / 10 colours in this illustration";
+  badge_DC.style.color = bestInkOn_DC(sim_DC.ground.hex);
+  document.getElementById("btnMix").style.color = bestInkOn_DC(sim_DC.ground.hex);
+  badge_DC.title = "Measured area of background / curve / rosette in this illustration";
 }
 
 /* ---------- 10. Export: clipboard, PNG, ASE, CSS ---------- */
@@ -1013,7 +1043,7 @@ async function exportPalettePng_DC(){
     y_DC += rowH_DC+rowGap_DC;
   }
   ctx_DC.save(); roundedRectPath_DC(ctx_DC,pad_DC,y_DC,cw_DC,simH_DC,44); ctx_DC.clip(); ctx_DC.translate(pad_DC,y_DC);
-  drawIllustration_DC(ctx_DC, cw_DC, simH_DC, state_DC, state_DC.seed, state_DC._strokeScale_DC); ctx_DC.restore();
+  drawIllustration_DC(ctx_DC, cw_DC, simH_DC, mappedPalette_DC(state_DC), state_DC.seed, state_DC._strokeScale_DC); ctx_DC.restore();
   cnv_DC.toBlob(b_DC => triggerDownload_DC(b_DC, slugForFile_DC()+".png"), "image/png");
 }
 /* Adobe Swatch Exchange v1.0 writer (big-endian). Colours saved as Global RGB swatches inside a named group. */
@@ -1089,6 +1119,7 @@ function wireBottomBar_DC(){
   menuEl_DC.querySelectorAll("button").forEach(b_DC => b_DC.addEventListener("click", e_DC => { e_DC.stopPropagation(); runDownloadAction_DC(b_DC.dataset.action); }));
   document.addEventListener("click", closeDownloadMenu_DC);
   document.getElementById("logo").addEventListener("click", startOver_DC);
+  document.getElementById("btnMix").addEventListener("click", e_DC => { e_DC.stopPropagation(); mixSimulationColors_DC(); });
   document.addEventListener("keydown", e_DC => {
     if (page2El_DC.hidden) return;
     const mod_DC = e_DC.metaKey || e_DC.ctrlKey;
@@ -1099,13 +1130,31 @@ function wireBottomBar_DC(){
   window.addEventListener("resize", () => { clearTimeout(resizeTimer_DC); resizeTimer_DC = setTimeout(() => { fitLogoToContent_DC(); renderSimulation_DC(); }, 120); });
 }
 /* Size COLORADO so its width matches the cards/grid below; it is then stretched vertically (taller). */
+let logoWidthPer100px_DC = 0;
+/* Measure COLORADO's width at 100px once, on a hidden fixed clone (never touches the live layout,
+   so mobile browsers don't rescale or jump the scroll position). Re-measured after fonts load. */
+function measureLogoWidthPer100px_DC(){
+  const probe_DC = document.createElement("span");
+  probe_DC.textContent = "COLORADO";
+  probe_DC.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;white-space:nowrap;font-family:"Boldonse",sans-serif;font-size:100px;letter-spacing:-.01em;pointer-events:none';
+  document.body.appendChild(probe_DC);
+  logoWidthPer100px_DC = probe_DC.getBoundingClientRect().width;
+  probe_DC.remove();
+}
 function fitLogoToContent_DC(){
-  const logoText_DC = document.getElementById("logoText"), logo_DC = document.getElementById("logo");
+  const logo_DC = document.getElementById("logo"), header_DC = document.getElementById("siteHeader");
   const target_DC = (!page2El_DC.hidden ? document.querySelector(".cards") : document.getElementById("grid")).getBoundingClientRect().width;
   if (!target_DC) return;
-  logo_DC.style.fontSize = "100px";
-  const natural_DC = logoText_DC.getBoundingClientRect().width;
-  if (natural_DC) logo_DC.style.fontSize = (100 * target_DC / natural_DC).toFixed(2) + "px";
+  if (!logoWidthPer100px_DC) measureLogoWidthPer100px_DC();
+  const compact_DC = header_DC.classList.contains("compact");
+  logo_DC.style.fontSize = (100 * target_DC / logoWidthPer100px_DC * (compact_DC ? 0.5 : 1)).toFixed(2) + "px";
+}
+/* Header stays visible; the logo shrinks to half size once you scroll (hysteresis avoids flicker). */
+function updateHeaderCompact_DC(){
+  const h_DC = document.getElementById("siteHeader"), y_DC = window.scrollY;
+  const was_DC = h_DC.classList.contains("compact");
+  const now_DC = was_DC ? y_DC > 10 : y_DC > 90;
+  if (now_DC !== was_DC){ h_DC.classList.toggle("compact", now_DC); fitLogoToContent_DC(); }
 }
 function initColoradoApp_DC(){
   buildFamilyChips_DC();
@@ -1115,7 +1164,8 @@ function initColoradoApp_DC(){
   wireBottomBar_DC();
   rosetteImg_DC.onload = () => { if (state_DC) renderSimulation_DC(); };
   fitLogoToContent_DC();
-  document.fonts && document.fonts.ready.then(fitLogoToContent_DC);
+  window.addEventListener("scroll", updateHeaderCompact_DC, { passive:true });
+  document.fonts && document.fonts.ready.then(() => { measureLogoWidthPer100px_DC(); fitLogoToContent_DC(); });
   document.fonts && document.fonts.ready.then(() => { if (state_DC) renderSimulation_DC(); });
 }
 initColoradoApp_DC();
