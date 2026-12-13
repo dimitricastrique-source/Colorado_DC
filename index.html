@@ -277,7 +277,7 @@ header.compact .byline{display:none}
         <div class="sim-btns"><button class="mix glass" id="btnResetMix" title="Background = COLOR 0, curve = COLOR 1, rosette = COLOR 2">BACK TO 65/25/10</button><button class="mix glass" id="btnMix" title="Mix: swap which colour is background, curve and rosette">MIX</button></div>
       </article>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.16</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.17</span></p>
   </section>
 </main>
 
@@ -1360,6 +1360,17 @@ function saveEditableTexts_DC(texts_DC){ try { localStorage.setItem(EDITABLE_STO
 function syncEditableText_DC(kind_DC, value_DC, sourceEl_DC){
   document.querySelectorAll(`[data-edit="${kind_DC}"]`).forEach(el_DC => { if (el_DC !== sourceEl_DC) el_DC.textContent = value_DC; });
 }
+/* iPhone Safari zooms in on small editable text; when editing ends (Enter / keyboard hidden) we snap back
+   to the normal zoom by briefly locking the viewport to scale 1, then restoring it (pinch-zoom stays possible). */
+function resetZoomAfterEditing_DC(){
+  const meta_DC = document.querySelector('meta[name="viewport"]');
+  if (!meta_DC) return;
+  const vv_DC = window.visualViewport;
+  if (vv_DC && vv_DC.scale <= 1.001) return;          // not zoomed: nothing to do
+  const original_DC = meta_DC.getAttribute("content");
+  meta_DC.setAttribute("content", original_DC + ", maximum-scale=1");
+  setTimeout(() => meta_DC.setAttribute("content", original_DC), 400);
+}
 function wireEditableTexts_DC(){
   const texts_DC = loadEditableTexts_DC();
   Object.keys(EDITABLE_DEFAULTS_DC).forEach(k_DC => syncEditableText_DC(k_DC, texts_DC[k_DC], null));
@@ -1376,6 +1387,7 @@ function wireEditableTexts_DC(){
       texts_DC[kind_DC] = value_DC; syncEditableText_DC(kind_DC, value_DC, el_DC); saveEditableTexts_DC(texts_DC);
     });
     el_DC.addEventListener("blur", () => {
+      resetZoomAfterEditing_DC();
       let value_DC = el_DC.textContent.replace(/\s+/g," ").trim().toUpperCase();
       if (!value_DC) value_DC = EDITABLE_DEFAULTS_DC[kind_DC];
       el_DC.textContent = value_DC; texts_DC[kind_DC] = value_DC;
