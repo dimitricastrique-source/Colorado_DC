@@ -38,7 +38,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 header{
   position:sticky;top:0;z-index:16;padding:calc(env(safe-area-inset-top) + clamp(12px,2.6vw,30px)) 16px clamp(10px,1.6vw,16px);
   background:rgba(79,79,79,.66);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
-  border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:clamp(10px,2vw,22px);
+  margin-bottom:clamp(10px,2vw,22px);
 }
 header .logo{transition:font-size .25s ease}
 header.compact .byline{display:none}
@@ -665,10 +665,25 @@ function pushHistory_DC(newState_DC){
   if (history_DC.length > 200) history_DC.shift();
   historyIndex_DC = history_DC.length - 1;
   state_DC = newState_DC;
-  renderPalette_DC();
+  applyHistoryEntry_DC();
 }
-function undoPalette_DC(){ if (historyIndex_DC > 0){ historyIndex_DC--; state_DC = history_DC[historyIndex_DC]; renderPalette_DC(); } }
-function redoPalette_DC(){ if (historyIndex_DC < history_DC.length-1){ historyIndex_DC++; state_DC = history_DC[historyIndex_DC]; renderPalette_DC(); } }
+function undoPalette_DC(){ if (historyIndex_DC > 0){ historyIndex_DC--; state_DC = history_DC[historyIndex_DC]; applyHistoryEntry_DC(); } }
+function redoPalette_DC(){ if (historyIndex_DC < history_DC.length-1){ historyIndex_DC++; state_DC = history_DC[historyIndex_DC]; applyHistoryEntry_DC(); } }
+/* A history entry is either a palette view (page 2) or a "grid" view (page 1) that still carries the palette,
+   so going back to page 1 / starting over can be undone and redone like any other step. */
+function applyHistoryEntry_DC(){
+  const onGrid_DC = state_DC.view === "grid";
+  const wasGrid_DC = page2El_DC.hidden;
+  showPage_DC(onGrid_DC ? 1 : 2);
+  if (!onGrid_DC){ if (wasGrid_DC) window.scrollTo({ top:0 }); renderPalette_DC(); }
+  updateHistoryButtons_DC();
+}
+function updateHistoryButtons_DC(){
+  barEl_DC.hidden = history_DC.length === 0;
+  document.getElementById("btnUndo").disabled = historyIndex_DC <= 0;
+  document.getElementById("btnRedo").disabled = historyIndex_DC >= history_DC.length-1;
+  document.getElementById("btnDownload").disabled = !state_DC || state_DC.view === "grid";
+}
 function newPatternSeed_DC(){ return Math.floor(Math.random()*2**31); }
 function rememberRecent_DC(slot_DC, hex_DC){ const r_DC = recentHexes_DC[slot_DC]; r_DC.push(hex_DC); if (r_DC.length > 12) r_DC.shift(); }
 
@@ -778,22 +793,32 @@ const page1El_DC = document.getElementById("page1");
 const page2El_DC = document.getElementById("page2");
 const barEl_DC = document.getElementById("bar");
 
+function showPage_DC(n_DC){
+  const toGrid_DC = n_DC === 1;
+  if (page1El_DC.hidden === !toGrid_DC) return;   // already there
+  page1El_DC.hidden = !toGrid_DC; page2El_DC.hidden = toGrid_DC; chipsEl_DC.hidden = !toGrid_DC;
+  document.getElementById("siteHeader").classList.remove("compact"); fitLogoToContent_DC();
+}
 function openPaletteForGround_DC(ground_DC){
   const p_DC = buildPaletteForGround_DC(ground_DC);
-  history_DC = []; historyIndex_DC = -1;
   Object.keys(recentHexes_DC).forEach(k_DC => recentHexes_DC[k_DC] = []);
-  page1El_DC.hidden = true; page2El_DC.hidden = false; barEl_DC.hidden = false; chipsEl_DC.hidden = true;
-  document.getElementById("siteHeader").classList.remove("compact"); fitLogoToContent_DC();
-  window.scrollTo({ top:0 });
   pushHistory_DC({ ground:ground_DC, second:p_DC.second, accent:p_DC.accent, seed:newPatternSeed_DC(), mix:0 });
 }
+/* Back to page 1 keeping filter + grid (1st click on COLORADO). Undoable. */
+function goBackToGrid_DC(){
+  closeDownloadMenu_DC();
+  if (state_DC && state_DC.view !== "grid") pushHistory_DC({ ...state_DC, view:"grid" });
+  window.scrollTo({ top:0 });
+}
+/* START OVER: page 1, filter cleared, fresh grid. Undoable (undo brings the palette back). */
 function startOver_DC(){
   closeDownloadMenu_DC();
-  page2El_DC.hidden = true; page1El_DC.hidden = false; barEl_DC.hidden = true; chipsEl_DC.hidden = false;
-  document.getElementById("siteHeader").classList.remove("compact"); fitLogoToContent_DC();
-  history_DC = []; historyIndex_DC = -1; state_DC = null;
+  if (state_DC) pushHistory_DC({ ...state_DC, view:"grid" }); else showPage_DC(1);
   window.scrollTo({ top:0 });
-  resetGrid_DC();
+  selectFamilyFilter_DC(null);
+}
+function handleLogoClick_DC(){
+  if (!page2El_DC.hidden) goBackToGrid_DC(); else startOver_DC();
 }
 function cardEl_DC(slot_DC){ return document.querySelector(`.card[data-slot="${slot_DC}"]`); }
 
@@ -835,8 +860,7 @@ function renderPalette_DC(){
   claim2_DC.style.backgroundColor = g_DC.hex;
   claim2_DC.style.color = wcagContrastRatio_DC(a_DC.hex, g_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : s_DC.hex;
   renderSimulation_DC();
-  document.getElementById("btnUndo").disabled = historyIndex_DC <= 0;
-  document.getElementById("btnRedo").disabled = historyIndex_DC >= history_DC.length-1;
+  updateHistoryButtons_DC();
   document.querySelector('meta[name="theme-color"]').setAttribute("content", "#4f4f4f");
 }
 function fillDetails_DC(dl_DC, slot_DC, c_DC){
@@ -1126,10 +1150,10 @@ function wireBottomBar_DC(){
   document.getElementById("btnDownload").addEventListener("click", e_DC => { e_DC.stopPropagation(); toggleDownloadMenu_DC(); });
   menuEl_DC.querySelectorAll("button").forEach(b_DC => b_DC.addEventListener("click", e_DC => { e_DC.stopPropagation(); runDownloadAction_DC(b_DC.dataset.action); }));
   document.addEventListener("click", closeDownloadMenu_DC);
-  document.getElementById("logo").addEventListener("click", startOver_DC);
+  document.getElementById("logo").addEventListener("click", handleLogoClick_DC);
   document.getElementById("btnMix").addEventListener("click", e_DC => { e_DC.stopPropagation(); mixSimulationColors_DC(); });
   document.addEventListener("keydown", e_DC => {
-    if (page2El_DC.hidden) return;
+    if (!history_DC.length) return;
     const mod_DC = e_DC.metaKey || e_DC.ctrlKey;
     if (mod_DC && e_DC.key.toLowerCase() === "z"){ e_DC.preventDefault(); e_DC.shiftKey ? redoPalette_DC() : undoPalette_DC(); }
     if (e_DC.key === "Escape") closeDownloadMenu_DC();
