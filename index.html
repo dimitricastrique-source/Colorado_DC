@@ -188,7 +188,13 @@ header.compact .byline{display:none}
   .details{margin-top:8px;font-size:11px;line-height:1.6}
   .sim-btns{top:10px;right:10px;gap:5px}
 }
-.pill .hex{background:none;border:0;padding:4px 6px 4px 0;font-weight:500}
+.pill .hex{background:none;border:0;padding:4px 6px 4px 0;font-weight:500;touch-action:manipulation}
+/* v3.44: double click / double tap on the HEX = type your own value */
+.pill .hex-input{font:inherit;font-weight:600;color:inherit;background:transparent;border:0;border-bottom:1.5px solid currentColor;outline:none;
+  width:7.6ch;padding:3px 0;margin:0 6px 0 0;text-transform:uppercase;letter-spacing:.02em}
+.pill .hex-input.bad{border-bottom-color:#e0001b;color:#e0001b;animation:hexShake_DC .3s}
+@keyframes hexShake_DC{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.cname .typed-warn{background:#e0001b;color:#fff;padding:1px 7px;border-radius:999px;margin-left:6px;font-weight:800}
 .pill .plus{
   width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.55);
   background:rgba(255,255,255,.55);color:#111;display:grid;place-items:center;font-size:1.05em;line-height:1;padding:0;
@@ -361,7 +367,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.43</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.44</span></p>
   </section>
 </main>
 
@@ -1050,12 +1056,97 @@ function shiftSlotTone_DC(slot_DC, direction_DC){
   pushHistory_DC(firstChanged_DC);
   showToast_DC(paletteStillPasses_DC(firstChanged_DC) ? `One step beyond: the colour turns ${firstChanged_DC[slot_DC].hex === "#FFFFFF" ? "pure white" : firstChanged_DC[slot_DC].hex === "#000000" ? "pure black" : "almost grey"} (red step)` : "One step beyond: contrast too low (red step)");
 }
+/* HEX button: single click/tap = copy (as before); a quick second click/tap (< 400 ms) = type your own HEX,
+   with or without "#", 3 or 6 digits. Return/blur applies, Esc cancels. Works the same with a mouse and on iPhone
+   (iOS doesn't send dblclick reliably, so the double is detected by timing; touch-action:manipulation stops double-tap zoom). */
+const HEX_DOUBLE_MS_DC = 400;
+function wireHexButton_DC(hexBtn_DC, slot_DC){
+  let lastClick_DC = 0;
+  hexBtn_DC.addEventListener("click", async e_DC => {
+    e_DC.stopPropagation();
+    const now_DC = performance.now();
+    if (now_DC - lastClick_DC < HEX_DOUBLE_MS_DC){ lastClick_DC = 0; openHexEditor_DC(hexBtn_DC, slot_DC); return; }
+    lastClick_DC = now_DC;
+    showToast_DC(await copyTextToClipboard_DC(hexBtn_DC.textContent) ? hexBtn_DC.textContent + " copied" : "Copy failed");
+  });
+}
+function parseTypedHex_DC(raw_DC){
+  const v_DC = String(raw_DC || "").trim().replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/i.test(v_DC)) return ("#" + v_DC.split("").map(ch_DC => ch_DC + ch_DC).join("")).toUpperCase();
+  if (/^[0-9a-f]{6}$/i.test(v_DC)) return ("#" + v_DC).toUpperCase();
+  return null;
+}
+function openHexEditor_DC(hexBtn_DC, slot_DC){
+  const pill_DC = hexBtn_DC.parentElement;
+  if (pill_DC.querySelector(".hex-input")) return;
+  const input_DC = document.createElement("input");
+  input_DC.className = "hex-input"; input_DC.type = "text"; input_DC.maxLength = 7; input_DC.value = hexBtn_DC.textContent;
+  input_DC.setAttribute("autocapitalize", "characters"); input_DC.setAttribute("autocomplete", "off"); input_DC.setAttribute("spellcheck", "false");
+  input_DC.setAttribute("aria-label", "Type a HEX colour");
+  hexBtn_DC.hidden = true; pill_DC.insertBefore(input_DC, hexBtn_DC);
+  input_DC.focus(); input_DC.select();
+  showToast_DC("Type a HEX value (with or without #) · Return to apply · Esc to cancel");
+  let done_DC = false;
+  const close_DC = () => { if (done_DC) return; done_DC = true; input_DC.remove(); hexBtn_DC.hidden = false; };
+  const commit_DC = () => {
+    const hex_DC = parseTypedHex_DC(input_DC.value);
+    if (!hex_DC){
+      input_DC.classList.remove("bad"); void input_DC.offsetWidth; input_DC.classList.add("bad");
+      showToast_DC("Not a valid HEX: 3 or 6 digits 0-9 / A-F, e.g. 3A5F8B");
+      return false;
+    }
+    close_DC();
+    if (hex_DC !== state_DC[slot_DC].hex) applyTypedHexColor_DC(slot_DC, hex_DC);
+    return true;
+  };
+  input_DC.addEventListener("click", e_DC => e_DC.stopPropagation());
+  input_DC.addEventListener("keydown", e_DC => {
+    e_DC.stopPropagation();
+    if (e_DC.key === "Enter"){ e_DC.preventDefault(); if (commit_DC()) input_DC.blur(); }
+    if (e_DC.key === "Escape"){ e_DC.preventDefault(); close_DC(); }
+  });
+  input_DC.addEventListener("blur", () => { if (done_DC) return; if (!commit_DC()) close_DC(); });
+}
+/* A typed colour is kept EXACTLY. Like the family dots, the other colours adapt when the contrast rules require it;
+   if no adaptation can make the palette pass, the typed colour is still applied and its name gets a red "!". Undoable. */
+function applyTypedHexColor_DC(slot_DC, hex_DC){
+  const LABEL_DC = { ground:"COLOR 0", second:"COLOR 1", accent:"COLOR 2" };
+  const typed_DC = namedColorFromOklab_DC(makeColor_DC("", hex_DC, false).lab);
+  typed_DC.typed = true;
+  const base_DC = { ...state_DC, [slot_DC]:typed_DC, _strokeScale_DC:undefined, _coverage_DC:undefined };
+  if (paletteStillPasses_DC(base_DC)){ rememberRecent_DC(slot_DC, state_DC[slot_DC].hex); pushHistory_DC(base_DC); showToast_DC(`${hex_DC} applied`); return; }
+  for (let attempt_DC = 0; attempt_DC < 25; attempt_DC++){
+    const next_DC = { ...base_DC, seed:newPatternSeed_DC() }, changed_DC = [];
+    const ex_DC = () => new Set([next_DC.ground.hex, next_DC.second.hex, next_DC.accent.hex]);
+    if (slot_DC !== "second" && !passesHeadlineGate_DC(next_DC.ground, next_DC.second)){
+      const alt_DC = suggestSecond_DC(next_DC.ground, null, ex_DC()); if (!alt_DC) break; next_DC.second = alt_DC; changed_DC.push("second");
+    }
+    if (slot_DC === "second" && !passesHeadlineGate_DC(next_DC.ground, next_DC.second)){
+      const alt_DC = LIBRARY_DC.concat(Array.from({length:60}, () => generateProceduralGround_DC(pickRandom_DC(FAMILIES_DC)[0])))
+        .filter(g_DC => groundCanCarryHeadline_DC(g_DC) && passesHeadlineGate_DC(g_DC, next_DC.second))
+        .sort((a_DC,b_DC) => scoreGroundSecondHarmony_DC(b_DC, next_DC.second) - scoreGroundSecondHarmony_DC(a_DC, next_DC.second))[0];
+      if (!alt_DC) break; next_DC.ground = alt_DC; changed_DC.push("ground");
+    }
+    if (slot_DC !== "accent" && !passesAccentGate_DC(next_DC.ground, next_DC.second, next_DC.accent)){
+      next_DC.accent = suggestAccent_DC(next_DC.ground, next_DC.second, ex_DC()); changed_DC.push("accent");
+    }
+    if (!paletteStillPasses_DC(next_DC)) continue;
+    rememberRecent_DC(slot_DC, state_DC[slot_DC].hex);
+    pushHistory_DC(next_DC);
+    showToast_DC(`${hex_DC} kept · ${changed_DC.map(k_DC => LABEL_DC[k_DC]).join(" & ")} adjusted for contrast`);
+    return;
+  }
+  rememberRecent_DC(slot_DC, state_DC[slot_DC].hex);
+  pushHistory_DC({ ...base_DC, seed:newPatternSeed_DC() });
+  showToast_DC(`${hex_DC} applied, but the contrast rules can't be met with it (red !)`);
+}
 /* Writes "Name +2" with the step counter in its own span, red when the palette is beyond the contrast limit. */
 function renderColorNameWithToneStep_DC(el_DC, c_DC, beyond_DC){
   const m_DC = /^(.*) ([+−]\d+)$/.exec(c_DC.name || "");
   el_DC.textContent = m_DC ? m_DC[1] + " " : (c_DC.name || "");
   if (m_DC){ const sp_DC = document.createElement("span"); sp_DC.className = "tone-step"; sp_DC.textContent = m_DC[2] + (beyond_DC ? "!" : ""); el_DC.appendChild(sp_DC); }   // "!" = beyond the contrast limit
   el_DC.classList.toggle("beyond", !!(m_DC && beyond_DC));
+  if (!m_DC && beyond_DC && c_DC.typed){ const w_DC = document.createElement("span"); w_DC.className = "typed-warn"; w_DC.textContent = "!"; el_DC.appendChild(w_DC); el_DC.classList.add("beyond"); }
 }
 /* Same family: a colour of the same family and close hue (±20°), still passing every gate. */
 function suggestSameFamily_DC(slot_DC){
@@ -1637,8 +1728,7 @@ function wireCardInteractions_DC(){
       if (t_DC === "family") suggestSameFamily_DC(slot_DC);
     }));
     const hexBtn_DC = card_DC.querySelector(".hex"), plusBtn_DC = card_DC.querySelector(".plus");
-    if (hexBtn_DC) hexBtn_DC.addEventListener("click", async e_DC => { e_DC.stopPropagation();
-      showToast_DC(await copyTextToClipboard_DC(hexBtn_DC.textContent) ? hexBtn_DC.textContent + " copied" : "Copy failed"); });
+    if (hexBtn_DC) wireHexButton_DC(hexBtn_DC, card_DC.dataset.slot);
     if (plusBtn_DC) plusBtn_DC.addEventListener("click", e_DC => { e_DC.stopPropagation();
       const dl_DC = card_DC.querySelector(".details"), open_DC = !dl_DC.classList.contains("open");
       dl_DC.classList.toggle("open", open_DC); plusBtn_DC.setAttribute("aria-expanded", open_DC ? "true":"false"); });
