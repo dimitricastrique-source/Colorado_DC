@@ -361,7 +361,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.42</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.43</span></p>
   </section>
 </main>
 
@@ -1023,6 +1023,18 @@ function makeToneVariant_DC(c_DC, direction_DC, step_DC){
    When no such step exists, ONE step beyond the limit is still allowed: the palette then fails the gates and the
    step counter ("+1", "−2"...) turns red. A further step in that state is refused; stepping back to a passing
    palette turns the counter back to normal. */
+/* v3.43: a Deeper/Lighter step is also "beyond" when the colour has lost its identity:
+   it became pure white / pure black, or kept less than 35 % of its original chroma (gamut clipping near white or black).
+   Contrast can still pass there (e.g. Soft Lilac +2 = #FFFFFF on a dark red), so the gates alone don't catch it. */
+function toneLostIdentity_DC(c_DC){
+  if (!c_DC || !c_DC.tone || !c_DC.toneBase) return false;
+  const base_DC = c_DC.toneBase;
+  if ((c_DC.hex === "#FFFFFF" || c_DC.hex === "#000000") && base_DC.L > 0.02 && base_DC.L < 0.995) return true;
+  return base_DC.C >= 0.03 && c_DC.C < 0.35 * base_DC.C;
+}
+function paletteIsAcceptable_DC(p_DC){
+  return paletteStillPasses_DC(p_DC) && !["ground","second","accent"].some(k_DC => toneLostIdentity_DC(p_DC[k_DC]));
+}
 function shiftSlotTone_DC(slot_DC, direction_DC){
   let firstChanged_DC = null;
   for (const step_DC of [0.06, 0.035, 0.02]){
@@ -1030,13 +1042,13 @@ function shiftSlotTone_DC(slot_DC, direction_DC){
     if (v_DC.hex === state_DC[slot_DC].hex) continue;
     const next_DC = { ...state_DC, [slot_DC]:v_DC, _strokeScale_DC:undefined, _coverage_DC:undefined };
     if (!firstChanged_DC) firstChanged_DC = next_DC;
-    if (paletteStillPasses_DC(next_DC)){ pushHistory_DC(next_DC); return; }
+    if (paletteIsAcceptable_DC(next_DC)){ pushHistory_DC(next_DC); return; }
   }
   const word_DC = direction_DC > 0 ? "lighter" : "deeper";
   if (!firstChanged_DC){ showToast_DC(`Can't go any ${word_DC}`); return; }
-  if (!paletteStillPasses_DC(state_DC)){ showToast_DC(`Already one step beyond the contrast limit: can't go ${word_DC}`); return; }
+  if (!paletteIsAcceptable_DC(state_DC)){ showToast_DC(`Already one step beyond the limit: can't go ${word_DC}`); return; }
   pushHistory_DC(firstChanged_DC);
-  showToast_DC("One step beyond: contrast too low (red step)");
+  showToast_DC(paletteStillPasses_DC(firstChanged_DC) ? `One step beyond: the colour turns ${firstChanged_DC[slot_DC].hex === "#FFFFFF" ? "pure white" : firstChanged_DC[slot_DC].hex === "#000000" ? "pure black" : "almost grey"} (red step)` : "One step beyond: contrast too low (red step)");
 }
 /* Writes "Name +2" with the step counter in its own span, red when the palette is beyond the contrast limit. */
 function renderColorNameWithToneStep_DC(el_DC, c_DC, beyond_DC){
@@ -1278,7 +1290,7 @@ function renderPalette_DC(){
     const ink_DC = bestInkOn_DC(c_DC.hex);
     el_DC.style.backgroundColor = c_DC.hex;
     el_DC.querySelector(".label").style.color = slot_DC === "ground" ? s_DC.hex : ink_DC;
-    renderColorNameWithToneStep_DC(el_DC.querySelector(".cname"), c_DC, !paletteOk_DC);
+    renderColorNameWithToneStep_DC(el_DC.querySelector(".cname"), c_DC, !paletteOk_DC || toneLostIdentity_DC(c_DC));
     el_DC.querySelector(".cname").style.color = ink_DC;
     el_DC.querySelector(".pms").textContent = pantoneLabel_DC(c_DC.hex);
     el_DC.querySelector(".pms").style.color = ink_DC;
