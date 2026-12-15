@@ -121,6 +121,10 @@ header.compact .byline{display:none}
 .card .pms{font-size:clamp(11px,1.2vw,13px);font-weight:700;letter-spacing:.04em;opacity:.72;margin-top:2px;transition:color .45s}
 .card .pms:empty{display:none}
 .card .cname{font-weight:500;font-size:clamp(12px,1.5vw,16px);opacity:.78;margin-top:4px;letter-spacing:.02em;transition:color .45s}
+/* Deeper/Lighter step counter ("+1", "−2"...): red pill = one step beyond the contrast limit (v3.40) */
+.cname .tone-step{font-weight:700;transition:background .2s,color .2s}
+.card .cname.beyond{opacity:1}
+.cname.beyond .tone-step{background:#e0001b;color:#fff;padding:1px 7px;border-radius:999px;margin-left:2px}
 .card .role{position:absolute;top:clamp(20px,3.6vw,40px);right:clamp(22px,4.4vw,52px);text-align:right;transition:color .45s}
 .card .role span{font-size:clamp(9px,1vw,11px);font-weight:700;letter-spacing:.22em;opacity:.75}
 .headline{
@@ -357,7 +361,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.39</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.40</span></p>
   </section>
 </main>
 
@@ -1015,14 +1019,31 @@ function makeToneVariant_DC(c_DC, direction_DC, step_DC){
   v_DC.name = tone_DC === 0 ? base_DC.name : `${base_DC.name} ${tone_DC > 0 ? "+" : "−"}${Math.abs(tone_DC)}`;
   return v_DC;
 }
+/* Deeper / Lighter (v3.40, Dimitri's rule): a step that keeps every contrast gate is taken as before.
+   When no such step exists, ONE step beyond the limit is still allowed: the palette then fails the gates and the
+   step counter ("+1", "−2"...) turns red. A further step in that state is refused; stepping back to a passing
+   palette turns the counter back to normal. */
 function shiftSlotTone_DC(slot_DC, direction_DC){
+  let firstChanged_DC = null;
   for (const step_DC of [0.06, 0.035, 0.02]){
     const v_DC = makeToneVariant_DC(state_DC[slot_DC], direction_DC, step_DC);
     if (v_DC.hex === state_DC[slot_DC].hex) continue;
     const next_DC = { ...state_DC, [slot_DC]:v_DC, _strokeScale_DC:undefined, _coverage_DC:undefined };
+    if (!firstChanged_DC) firstChanged_DC = next_DC;
     if (paletteStillPasses_DC(next_DC)){ pushHistory_DC(next_DC); return; }
   }
-  showToast_DC(`Can't go ${direction_DC > 0 ? "lighter" : "deeper"} without losing contrast`);
+  const word_DC = direction_DC > 0 ? "lighter" : "deeper";
+  if (!firstChanged_DC){ showToast_DC(`Can't go any ${word_DC}`); return; }
+  if (!paletteStillPasses_DC(state_DC)){ showToast_DC(`Already one step beyond the contrast limit: can't go ${word_DC}`); return; }
+  pushHistory_DC(firstChanged_DC);
+  showToast_DC("One step beyond: contrast too low (red step)");
+}
+/* Writes "Name +2" with the step counter in its own span, red when the palette is beyond the contrast limit. */
+function renderColorNameWithToneStep_DC(el_DC, c_DC, beyond_DC){
+  const m_DC = /^(.*) ([+−]\d+)$/.exec(c_DC.name || "");
+  el_DC.textContent = m_DC ? m_DC[1] + " " : (c_DC.name || "");
+  if (m_DC){ const sp_DC = document.createElement("span"); sp_DC.className = "tone-step"; sp_DC.textContent = m_DC[2]; el_DC.appendChild(sp_DC); }
+  el_DC.classList.toggle("beyond", !!(m_DC && beyond_DC));
 }
 /* Same family: a colour of the same family and close hue (±20°), still passing every gate. */
 function suggestSameFamily_DC(slot_DC){
@@ -1251,12 +1272,13 @@ function cardEl_DC(slot_DC){ return document.querySelector(`.card[data-slot="${s
 function renderPalette_DC(){
   const { ground:g_DC, second:s_DC, accent:a_DC } = state_DC;
   const slots_DC = { ground:g_DC, second:s_DC, accent:a_DC };
+  const paletteOk_DC = paletteStillPasses_DC(state_DC);
   for (const [slot_DC, c_DC] of Object.entries(slots_DC)){
     const el_DC = cardEl_DC(slot_DC);
     const ink_DC = bestInkOn_DC(c_DC.hex);
     el_DC.style.backgroundColor = c_DC.hex;
     el_DC.querySelector(".label").style.color = slot_DC === "ground" ? s_DC.hex : ink_DC;
-    el_DC.querySelector(".cname").textContent = c_DC.name;
+    renderColorNameWithToneStep_DC(el_DC.querySelector(".cname"), c_DC, !paletteOk_DC);
     el_DC.querySelector(".cname").style.color = ink_DC;
     el_DC.querySelector(".pms").textContent = pantoneLabel_DC(c_DC.hex);
     el_DC.querySelector(".pms").style.color = ink_DC;
@@ -1750,7 +1772,6 @@ function wireEditableTexts_DC(){
 const UPLOAD_MAX_BYTES_DC = 26 * 1024 * 1024;
 const UPLOAD_EXTENSIONS_DC = ["jpg","jpeg","gif","png","avif","webp","apng","jxl"];
 let uploadBusy_DC = false;
-let lastUploadState_DC = null;   // the palette made by the last upload (the card keeps showing its 65/25/10 blocks only for it)
 /* A refused image turns the WHOLE upload card red, with the reason written big inside it (Dimitri's rule). */
 function showUploadRejection_DC(title_DC, reason_DC){
   const card_DC = document.getElementById("uploadCard"), el_DC = document.getElementById("uploadReject");
@@ -1967,10 +1988,13 @@ async function handleUploadedFile_DC(file_DC){
     }
     drawRatioBlocks_DC(ctx_DC, W_DC, H_DC, palette_DC);
     card_DC.classList.remove("busy"); card_DC.classList.add("done");
-    showUploadStatus_DC(`${palette_DC.ground.name} · ${palette_DC.second.name} · ${palette_DC.accent.name}${palette_DC.inspired ? " · inspired by your image (adjusted for contrast)" : ""} — tap for another image`);
     Object.keys(recentHexes_DC).forEach(k_DC => recentHexes_DC[k_DC] = []);
-    lastUploadState_DC = { ground:palette_DC.ground, second:palette_DC.second, accent:palette_DC.accent, seed:newPatternSeed_DC(), mix:0, temp:null };
-    pushHistory_DC(lastUploadState_DC);
+    const seed_DC = newPatternSeed_DC();
+    // the upload card's content travels WITH the history entry, so Undo / Redo can bring it back (v3.40)
+    const fromUpload_DC = { ground:palette_DC.ground, second:palette_DC.second, accent:palette_DC.accent, seed:seed_DC,
+      status:`${palette_DC.ground.name} · ${palette_DC.second.name} · ${palette_DC.accent.name}${palette_DC.inspired ? " · inspired by your image (adjusted for contrast)" : ""} — tap for another image` };
+    showUploadStatus_DC(fromUpload_DC.status);
+    pushHistory_DC({ ground:palette_DC.ground, second:palette_DC.second, accent:palette_DC.accent, seed:seed_DC, mix:0, temp:null, fromUpload:fromUpload_DC });
   } catch(e_DC){
     showUploadRejection_DC("ERROR", "Something went wrong while reading this image.");
   }
@@ -1979,16 +2003,27 @@ async function handleUploadedFile_DC(file_DC){
 /* MIX / BACK TO 65/25/10 only swap roles in the pattern card: same 3 colours, same pattern seed -> the upload card keeps its palette (Dimitri's rule).
    Any other action (reroll, preset, Deeper/Lighter, dots, new pattern...) changes a colour or the seed and clears it. */
 function isUploadPaletteStillShown_DC(st_DC){
-  const up_DC = lastUploadState_DC;
-  if (!up_DC || !st_DC) return false;
-  if (st_DC === up_DC) return true;
+  const up_DC = st_DC && st_DC.fromUpload;
+  if (!up_DC || !st_DC.ground) return false;
   return st_DC.ground.hex === up_DC.ground.hex && st_DC.second.hex === up_DC.second.hex && st_DC.accent.hex === up_DC.accent.hex && st_DC.seed === up_DC.seed;
 }
-/* When the palette changes for any other reason (card tap, undo to an older palette...), the upload card goes back to its invitation. */
+/* After every history move: a palette that came from an upload (also reached again by Undo / Redo, or after MIX)
+   shows its 65/25/10 blocks in the upload card; any other palette puts the card back to its invitation. */
+let syncUploadRetry_DC = false;   // page 2 may still be hidden when the history moves: draw on the next frame
 function syncUploadCardWithState_DC(){
   const card_DC = document.getElementById("uploadCard");
-  if (!card_DC || uploadBusy_DC || isUploadPaletteStillShown_DC(state_DC)) return;
-  card_DC.classList.remove("done", "rejected"); showUploadStatus_DC("");
+  if (!card_DC || uploadBusy_DC) return;
+  if (isUploadPaletteStillShown_DC(state_DC)){
+    if (card_DC.classList.contains("done") && card_DC.dataset.shownSeed === String(state_DC.fromUpload.seed)) return;
+    const up_DC = state_DC.fromUpload, cv_DC = document.getElementById("uploadCanvas"), r_DC = cv_DC.getBoundingClientRect(), dpr_DC = Math.min(2, window.devicePixelRatio || 1);
+    if (r_DC.width < 10){ if (!syncUploadRetry_DC){ syncUploadRetry_DC = true; requestAnimationFrame(() => { syncUploadRetry_DC = false; if (cv_DC.getBoundingClientRect().width >= 10) syncUploadCardWithState_DC(); }); } return; }
+    cv_DC.width = Math.max(1, Math.round(r_DC.width*dpr_DC)); cv_DC.height = Math.max(1, Math.round(r_DC.height*dpr_DC));
+    drawRatioBlocks_DC(cv_DC.getContext("2d"), cv_DC.width, cv_DC.height, up_DC);
+    card_DC.classList.remove("rejected"); card_DC.classList.add("done"); card_DC.dataset.shownSeed = String(up_DC.seed);
+    showUploadStatus_DC(up_DC.status);
+    return;
+  }
+  card_DC.classList.remove("done", "rejected"); delete card_DC.dataset.shownSeed; showUploadStatus_DC("");
 }
 function wireImageUpload_DC(){
   const card_DC = document.getElementById("uploadCard"), input_DC = document.getElementById("uploadInput");
