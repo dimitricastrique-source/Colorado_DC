@@ -357,7 +357,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.38</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.39</span></p>
   </section>
 </main>
 
@@ -1976,10 +1976,18 @@ async function handleUploadedFile_DC(file_DC){
   }
   uploadBusy_DC = false;
 }
+/* MIX / BACK TO 65/25/10 only swap roles in the pattern card: same 3 colours, same pattern seed -> the upload card keeps its palette (Dimitri's rule).
+   Any other action (reroll, preset, Deeper/Lighter, dots, new pattern...) changes a colour or the seed and clears it. */
+function isUploadPaletteStillShown_DC(st_DC){
+  const up_DC = lastUploadState_DC;
+  if (!up_DC || !st_DC) return false;
+  if (st_DC === up_DC) return true;
+  return st_DC.ground.hex === up_DC.ground.hex && st_DC.second.hex === up_DC.second.hex && st_DC.accent.hex === up_DC.accent.hex && st_DC.seed === up_DC.seed;
+}
 /* When the palette changes for any other reason (card tap, undo to an older palette...), the upload card goes back to its invitation. */
 function syncUploadCardWithState_DC(){
   const card_DC = document.getElementById("uploadCard");
-  if (!card_DC || uploadBusy_DC || state_DC === lastUploadState_DC) return;
+  if (!card_DC || uploadBusy_DC || isUploadPaletteStillShown_DC(state_DC)) return;
   card_DC.classList.remove("done", "rejected"); showUploadStatus_DC("");
 }
 function wireImageUpload_DC(){
