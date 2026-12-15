@@ -367,7 +367,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.44</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.45</span></p>
   </section>
 </main>
 
@@ -1070,6 +1070,20 @@ function wireHexButton_DC(hexBtn_DC, slot_DC){
     showToast_DC(await copyTextToClipboard_DC(hexBtn_DC.textContent) ? hexBtn_DC.textContent + " copied" : "Copy failed");
   });
 }
+/* Only 0-9, A-F and ONE leading "#" can stay in the field (Dimitri's rule; G-Z can never be HEX). Uppercased, max 6 digits. */
+function cleanHexText_DC(raw_DC){
+  const str_DC = String(raw_DC || "");
+  const hash_DC = str_DC.trimStart().startsWith("#") ? "#" : "";
+  return hash_DC + str_DC.replace(/[^0-9a-f]/gi, "").toUpperCase().slice(0, 6);
+}
+function sanitizeHexInput_DC(input_DC){
+  const before_DC = input_DC.value, caret_DC = input_DC.selectionStart || 0;
+  const clean_DC = cleanHexText_DC(before_DC);
+  if (clean_DC === before_DC) return;
+  const keptBeforeCaret_DC = cleanHexText_DC(before_DC.slice(0, caret_DC)).length;
+  input_DC.value = clean_DC;
+  try { input_DC.setSelectionRange(keptBeforeCaret_DC, keptBeforeCaret_DC); } catch(e_DC){}
+}
 function parseTypedHex_DC(raw_DC){
   const v_DC = String(raw_DC || "").trim().replace(/^#/, "");
   if (/^[0-9a-f]{3}$/i.test(v_DC)) return ("#" + v_DC.split("").map(ch_DC => ch_DC + ch_DC).join("")).toUpperCase();
@@ -1081,7 +1095,7 @@ function openHexEditor_DC(hexBtn_DC, slot_DC){
   if (pill_DC.querySelector(".hex-input")) return;
   const input_DC = document.createElement("input");
   input_DC.className = "hex-input"; input_DC.type = "text"; input_DC.maxLength = 7; input_DC.value = hexBtn_DC.textContent;
-  input_DC.setAttribute("autocapitalize", "characters"); input_DC.setAttribute("autocomplete", "off"); input_DC.setAttribute("spellcheck", "false");
+  input_DC.setAttribute("autocapitalize", "characters"); input_DC.setAttribute("autocorrect", "off"); input_DC.setAttribute("inputmode", "text"); input_DC.setAttribute("pattern", "#?[0-9A-Fa-f]{0,6}"); input_DC.setAttribute("autocomplete", "off"); input_DC.setAttribute("spellcheck", "false");
   input_DC.setAttribute("aria-label", "Type a HEX colour");
   hexBtn_DC.hidden = true; pill_DC.insertBefore(input_DC, hexBtn_DC);
   input_DC.focus(); input_DC.select();
@@ -1100,6 +1114,12 @@ function openHexEditor_DC(hexBtn_DC, slot_DC){
     return true;
   };
   input_DC.addEventListener("click", e_DC => e_DC.stopPropagation());
+  input_DC.addEventListener("input", () => sanitizeHexInput_DC(input_DC));   // typing AND pasting
+  input_DC.addEventListener("paste", e_DC => {   // pasted text like "color: #c0ffee;" -> keep only the HEX it contains
+    const txt_DC = (e_DC.clipboardData && e_DC.clipboardData.getData("text")) || "";
+    const m_DC = /#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-f])/i.exec(txt_DC) || /\b([0-9a-f]{6}|[0-9a-f]{3})\b/i.exec(txt_DC);
+    if (m_DC){ e_DC.preventDefault(); input_DC.value = "#" + m_DC[1].toUpperCase(); }
+  });
   input_DC.addEventListener("keydown", e_DC => {
     e_DC.stopPropagation();
     if (e_DC.key === "Enter"){ e_DC.preventDefault(); if (commit_DC()) input_DC.blur(); }
