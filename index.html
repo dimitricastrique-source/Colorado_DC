@@ -367,7 +367,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.45</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap HEADLINE or CLAIM letters to edit · </span><span id="appVersion">v3.46</span></p>
   </section>
 </main>
 
@@ -1622,13 +1622,17 @@ function renderSimulation_DC(){
 }
 
 /* ---------- 10. Export: clipboard, PNG, ASE, CSS ---------- */
+/* Clipboard text (v3.46, Dimitri's layout): one block per colour, one value per line, easy to read on a phone.
+   The Pantone line appears only where Pantone is unlocked (his devices). */
 function paletteAsText_DC(){
   const roles_DC = [["65% MAIN", state_DC.ground],["25% SECOND", state_DC.second],["10% ACCENT", state_DC.accent]];
-  return "COLORADO palette\n" + roles_DC.map(([role_DC,c_DC]) => {
+  return "COLORADO palette by Dimitri Castrique.\n\n" + roles_DC.map(([role_DC,c_DC]) => {
     const rgb_DC = hexToRgb_DC(c_DC.hex).map(v_DC=>Math.round(v_DC*255)).join(",");
-    const pms_DC = pantoneLabel_DC(c_DC.hex);
-    return `${role_DC.padEnd(11)} ${c_DC.name.padEnd(20)} ${c_DC.hex}  RGB ${rgb_DC}  CMYK≈ ${rgbToCmykApprox_DC(c_DC.hex).join(",")}${pms_DC ? "  " + pms_DC : ""}`;
-  }).join("\n");
+    const pms_DC = findClosestPantone_DC(c_DC.hex);
+    const lines_DC = [`${role_DC}  •  ${c_DC.name}:`, c_DC.hex, `RGB ${rgb_DC}`, `CMYK = ${rgbToCmykApprox_DC(c_DC.hex).join(",")}`];
+    if (pms_DC) lines_DC.push(`≈ ${pms_DC.name}  (ΔE ${pms_DC.dE.toFixed(1)}${pms_DC.dE > 3 ? ", loose" : ""})`);
+    return lines_DC.join("\n") + "\n—";
+  }).join("\n") + "\n";
 }
 async function copyTextToClipboard_DC(text_DC){
   try { await navigator.clipboard.writeText(text_DC); return true; }
