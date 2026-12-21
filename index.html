@@ -163,6 +163,7 @@ header.compact .byline{display:none}
 .hue-dot:hover i{transform:scale(1.25)}
 .hue-dot:active i{transform:scale(.9)}
 .hue-dot.muted i{opacity:.3}
+.hue-dot.mdot-empty{visibility:hidden;pointer-events:none}
 .hue-dot[aria-current="true"] i{box-shadow:0 0 0 1.5px currentColor}
 @media (max-width:620px){
   /* compact phone layout: tools become one small row under the texts */
@@ -180,6 +181,12 @@ header.compact .byline{display:none}
   .tone-btns{flex-direction:row;gap:4px}
   /* colour dots: 4 x 3 grid pinned bottom-right of the card, beside the one-line tools */
   .hue-dots{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,18px);grid-auto-rows:18px}
+  .card[data-slot="ground"] .hue-dots{grid-template-columns:repeat(6,18px)}   /* v3.48: muted row(s) on top, same 6 columns as below */
+}
+@media (max-width:410px){
+  .card[data-slot="ground"] .hue-dots{grid-template-columns:repeat(6,14px);grid-auto-rows:14px}
+  .card[data-slot="ground"] .hue-dot{width:14px;height:14px;padding:3px}
+  .card[data-slot="ground"] .hue-dot i{width:8px;height:8px}
   .hue-dot{width:18px;height:18px;padding:4px}
   .hue-dot i{width:10px;height:10px}
 }
@@ -383,7 +390,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.47</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.48</span></p>
   </section>
 </main>
 
@@ -1272,6 +1279,19 @@ function buildCardHueDots_DC(){
   document.querySelectorAll(".card").forEach(card_DC => {
     const box_DC = card_DC.querySelector(".hue-dots"), slot_DC = card_DC.dataset.slot;
     if (!box_DC) return;
+    if (slot_DC === "ground"){   // v3.48: muted equivalents first (above), same order, neutrals left as empty slots
+      FAMILIES_DC.forEach(([name_DC, dot_DC]) => {
+        const b_DC = document.createElement("button");
+        b_DC.className = "hue-dot mdot"; b_DC.dataset.mutedFamily = name_DC;
+        if (isNeutralFamily_DC(name_DC)){ b_DC.classList.add("mdot-empty"); b_DC.tabIndex = -1; b_DC.setAttribute("aria-hidden", "true"); box_DC.appendChild(b_DC); return; }
+        const solid_DC = /^#[0-9a-f]{6}$/i.test(dot_DC) ? dot_DC : null;
+        const mHex_DC = solid_DC ? makeMutedColorRaw_DC(makeColor_DC("", solid_DC, false)).hex : dot_DC;
+        b_DC.title = "Muted " + name_DC.toLowerCase(); b_DC.setAttribute("aria-label", "Muted " + name_DC);
+        b_DC.innerHTML = `<i style="background:${mHex_DC}"></i>`;
+        b_DC.addEventListener("click", e_DC => { e_DC.stopPropagation(); closeDownloadMenu_DC(); rerollGroundMutedInFamily_DC(name_DC); });
+        box_DC.appendChild(b_DC);
+      });
+    }
     FAMILIES_DC.forEach(([name_DC, dot_DC]) => {
       const b_DC = document.createElement("button");
       const neutralAccent_DC = slot_DC === "accent" && ["White","Gray","Black"].includes(name_DC);
@@ -1362,7 +1382,8 @@ function appendGridTiles_DC(count_DC){
     t_DC.style.animationDelay = (i_DC % 12) * 18 + "ms";
     t_DC.setAttribute("aria-label", c_DC.name + " " + c_DC.hex);
     t_DC.innerHTML = `<span class="tname" style="color:${bestInkOn_DC(c_DC.hex)}">${c_DC.name}<br>${c_DC.hex}</span>`;
-    t_DC.addEventListener("click", () => mutedMode_DC ? showMutedPreview_DC(c_DC) : openPaletteForGround_DC(c_DC));
+    // Black / Gray / White have no colour to mute: they go straight to page 2 even in Muted mode (Dimitri's rule for Black)
+    t_DC.addEventListener("click", () => mutedMode_DC && !isNeutralFamily_DC(c_DC.family) ? showMutedPreview_DC(c_DC) : openPaletteForGround_DC(c_DC));
     gridEl_DC.appendChild(t_DC);
   }
 }
@@ -1400,12 +1421,37 @@ function openPaletteForGround_DC(ground_DC){
    The preview floats over the grid (blurred like frosted glass); tapping it opens page 2 with the muted colour
    as COLOR 0 and the usual suggestions for COLOR 1 and COLOR 2. */
 let mutedMode_DC = false;
+function isNeutralFamily_DC(family_DC){ return ["Black","Gray","White"].includes(family_DC); }
+/* Muted dots (COLOR 0 card only, row(s) above the normal dots): pick a MUTED colour of that family as the 65 % ground.
+   COLOR 1 / COLOR 2 are kept when the contrast rules still pass, otherwise re-suggested. */
+function rerollGroundMutedInFamily_DC(family_DC){
+  const s_DC = state_DC, exclude_DC = new Set([s_DC.ground.hex, ...recentHexes_DC.ground]);
+  const pool_DC = shuffleInPlace_DC(familyCandidates_DC(family_DC, "ground").filter(c_DC => c_DC.C >= 0.08)).slice(0, 160)
+    .map(makeMutedColorRaw_DC).filter(m_DC => groundCanCarryHeadline_DC(m_DC) && !exclude_DC.has(m_DC.hex) && m_DC.C >= 0.015);
+  if (!pool_DC.length){ showToast_DC(`No muted ${family_DC.toLowerCase()} available`); return; }
+  const keep_DC = pool_DC.filter(m_DC => passesHeadlineGate_DC(m_DC, s_DC.second) && passesAccentGate_DC(m_DC, s_DC.second, s_DC.accent));
+  const raw_DC = keep_DC.length ? pickRandom_DC(keep_DC.slice(0, 12)) : pickRandom_DC(pool_DC.slice(0, 12));
+  const ground_DC = namedColorFromOklab_DC(raw_DC.lab);
+  rememberRecent_DC("ground", s_DC.ground.hex);
+  if (keep_DC.length && paletteStillPasses_DC({ ...s_DC, ground:ground_DC })){
+    pushHistory_DC({ ...s_DC, ground:ground_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined });
+  } else {
+    const p_DC = buildPaletteForGround_DC(ground_DC);
+    pushHistory_DC({ ...s_DC, ground:ground_DC, second:p_DC.second, accent:p_DC.accent, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined });
+    showToast_DC(`Muted ${family_DC.toLowerCase()} · COLOR 1 & COLOR 2 re-suggested for contrast`);
+  }
+}
 function makeMutedVersion_DC(c_DC){
-  const C_DC = c_DC.C < 0.025 ? c_DC.C : Math.max(0.018, Math.min(c_DC.C * 0.4, 0.065));
+  const raw_DC = makeMutedColorRaw_DC(c_DC);
+  return raw_DC === c_DC ? c_DC : namedColorFromOklab_DC(raw_DC.lab);
+}
+/* Same as makeMutedVersion_DC but without the (slower) naming: used for the many candidates of the muted dots. */
+function makeMutedColorRaw_DC(c_DC){
+  const C_DC = c_DC.C < 0.025 ? c_DC.C : Math.min(c_DC.C, Math.max(0.032, Math.min(c_DC.C * 0.45, 0.065)));   // v3.48: keep a visible tint
   let L_DC = c_DC.L + (0.55 - c_DC.L) * 0.2;
   for (let i_DC = 0; i_DC < 30; i_DC++){
     const m_DC = makeColor_DC("", oklchToHexInGamut_DC(Math.min(0.97, Math.max(0.08, L_DC)), C_DC, c_DC.H), false);
-    if (groundCanCarryHeadline_DC(m_DC)) return namedColorFromOklab_DC(m_DC.lab);
+    if (groundCanCarryHeadline_DC(m_DC)) return m_DC;
     L_DC += c_DC.L >= 0.55 ? 0.015 : -0.015;            // mid-tones can't carry a headline: move back toward the original side
   }
   return c_DC;
