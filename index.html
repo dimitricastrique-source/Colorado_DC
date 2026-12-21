@@ -391,7 +391,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.49</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.50</span></p>
   </section>
 </main>
 
@@ -1339,10 +1339,10 @@ function buildFamilyChips_DC(){
   // "Muted" (v3.47): a switch, combinable with any colour chip. A tile then opens its muted version first.
   const muted_DC = document.createElement("button");
   muted_DC.className = "chip glass chip-muted"; muted_DC.id = "chipMuted"; muted_DC.setAttribute("aria-pressed", "false");
-  muted_DC.title = "Muted: the colour you pick is turned into its muted (dusty, greyed) version";
+  muted_DC.title = "Muted: the colour you pick is turned into its muted (dusty, greyed) version. Not for black, greys (dark greys included) or white: they have no colour to mute and open directly.";
   muted_DC.innerHTML = `<span class="dot" style="background:linear-gradient(135deg,#9C8A86,#8E9479 50%,#7F8A96)"></span>Muted`;
   muted_DC.addEventListener("click", () => { mutedMode_DC = !mutedMode_DC; muted_DC.setAttribute("aria-pressed", mutedMode_DC ? "true" : "false");
-    showToast_DC(mutedMode_DC ? "Muted on: pick a colour to see its muted version" : "Muted off"); });
+    showToast_DC(mutedMode_DC ? "Muted on: pick a colour to see its muted version (not for black, greys or white)" : "Muted off"); });
   rows_DC[1].appendChild(muted_DC);
   rows_DC[1].appendChild(random_DC);
 }
