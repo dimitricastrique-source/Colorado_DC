@@ -397,7 +397,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.53</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.54</span></p>
   </section>
 </main>
 
@@ -1589,6 +1589,97 @@ function catmullRomPath_DC(ctx_DC, pts_DC){
     ctx_DC.bezierCurveTo(p1_DC[0]+(p2_DC[0]-p0_DC[0])/6, p1_DC[1]+(p2_DC[1]-p0_DC[1])/6, p2_DC[0]-(p3_DC[0]-p1_DC[0])/6, p2_DC[1]-(p3_DC[1]-p1_DC[1])/6, p2_DC[0], p2_DC[1]);
   }
 }
+/* v3.54: Canvas strokes of very thick lines on tight curves can show torn, saw-toothed edges
+   (the browser's stroke outline folds on itself). Instead, the ribbon is drawn as a dense row of
+   overlapping discs along the same Catmull-Rom centreline: the exact shape of a round-capped
+   stroke, with clean ends and clean bends in every browser. */
+function sampleCatmullRomCenterline_DC(pts_DC, spacing_DC){
+  const out_DC = [pts_DC[0]];
+  for (let i_DC=0;i_DC<pts_DC.length-1;i_DC++){
+    const p0_DC = pts_DC[i_DC-1] || pts_DC[i_DC], p1_DC = pts_DC[i_DC], p2_DC = pts_DC[i_DC+1], p3_DC = pts_DC[i_DC+2] || p2_DC;
+    const c1_DC = [p1_DC[0]+(p2_DC[0]-p0_DC[0])/6, p1_DC[1]+(p2_DC[1]-p0_DC[1])/6];
+    const c2_DC = [p2_DC[0]-(p3_DC[0]-p1_DC[0])/6, p2_DC[1]-(p3_DC[1]-p1_DC[1])/6];
+    const netLen_DC = Math.hypot(c1_DC[0]-p1_DC[0],c1_DC[1]-p1_DC[1]) + Math.hypot(c2_DC[0]-c1_DC[0],c2_DC[1]-c1_DC[1]) + Math.hypot(p2_DC[0]-c2_DC[0],p2_DC[1]-c2_DC[1]);
+    const steps_DC = Math.max(1, Math.ceil(netLen_DC/spacing_DC));
+    for (let s_DC=1;s_DC<=steps_DC;s_DC++){
+      const t_DC = s_DC/steps_DC, u_DC = 1-t_DC, a_DC = u_DC*u_DC*u_DC, b_DC = 3*u_DC*u_DC*t_DC, c_DC = 3*u_DC*t_DC*t_DC, d_DC = t_DC*t_DC*t_DC;
+      out_DC.push([a_DC*p1_DC[0]+b_DC*c1_DC[0]+c_DC*c2_DC[0]+d_DC*p2_DC[0], a_DC*p1_DC[1]+b_DC*c1_DC[1]+c_DC*c2_DC[1]+d_DC*p2_DC[1]]);
+    }
+  }
+  return out_DC;
+}
+function fillRibbonAsDiscs_DC(ctx_DC, pts_DC, width_DC){
+  const r_DC = width_DC/2, spacing_DC = Math.max(0.5, width_DC*0.03);
+  const centre_DC = sampleCatmullRomCenterline_DC(pts_DC, spacing_DC);
+  ctx_DC.beginPath();
+  for (const q_DC of centre_DC){ ctx_DC.moveTo(q_DC[0]+r_DC, q_DC[1]); ctx_DC.arc(q_DC[0], q_DC[1], r_DC, 0, Math.PI*2); }
+  ctx_DC.fill("nonzero");
+}
+/* Where a thick ribbon bends tighter than its own half-width, or crosses itself, the inside of
+   the bend ends in a sharp notch that reads as "broken". The ribbons are drawn into a mask,
+   softened (3 box blurs ~ Gaussian, radius ~ 30% of the half-width) and re-cut at 50%: straight
+   edges stay exactly in place, round ends stay round, and every notch becomes a smooth curve.
+   The cut is kept anti-aliased over ~1 px. */
+function blurAlphaBox_DC(a_DC, w_DC, h_DC, rad_DC){
+  const tmp_DC = new Float32Array(a_DC.length), inv_DC = 1/(2*rad_DC+1);
+  for (let y_DC=0;y_DC<h_DC;y_DC++){ const row_DC = y_DC*w_DC; let acc_DC = 0;
+    for (let k_DC=-rad_DC;k_DC<=rad_DC;k_DC++) acc_DC += a_DC[row_DC + Math.min(w_DC-1, Math.max(0,k_DC))];
+    for (let x_DC=0;x_DC<w_DC;x_DC++){ tmp_DC[row_DC+x_DC] = acc_DC*inv_DC;
+      acc_DC += a_DC[row_DC + Math.min(w_DC-1, x_DC+rad_DC+1)] - a_DC[row_DC + Math.max(0, x_DC-rad_DC)]; } }
+  for (let x_DC=0;x_DC<w_DC;x_DC++){ let acc_DC = 0;
+    for (let k_DC=-rad_DC;k_DC<=rad_DC;k_DC++) acc_DC += tmp_DC[Math.min(h_DC-1, Math.max(0,k_DC))*w_DC + x_DC];
+    for (let y_DC=0;y_DC<h_DC;y_DC++){ a_DC[y_DC*w_DC+x_DC] = acc_DC*inv_DC;
+      acc_DC += tmp_DC[Math.min(h_DC-1, y_DC+rad_DC+1)*w_DC + x_DC] - tmp_DC[Math.max(0, y_DC-rad_DC)*w_DC + x_DC]; } }
+}
+let RIBBON_NOTCH_SOFTNESS_DC = 0.3; // blur radius as a share of the ribbon's half-width
+function drawRibbonsWithRoundedNotches_DC(ctx_DC, W_DC, H_DC, lines_DC, width_DC, hex_DC){
+  const W2_DC = Math.max(1, Math.round(W_DC)), H2_DC = Math.max(1, Math.round(H_DC));
+  const rad_DC = Math.max(1, RIBBON_NOTCH_SOFTNESS_DC*width_DC/2);        // blur radius, full-size pixels
+  // The softened field is smooth, so it is computed on a small grid (blur radius ~4 cells) and read back
+  // with bilinear interpolation: same shape, ~10x faster than blurring at full size.
+  const f_DC = Math.min(1, 4/rad_DC), radS_DC = Math.max(1, Math.round(rad_DC*f_DC));
+  const pad_DC = 3*radS_DC + 2;                                             // in small cells: ribbons leaving the card soften like elsewhere
+  const sw_DC = Math.ceil(W2_DC*f_DC) + 2*pad_DC, sh_DC = Math.ceil(H2_DC*f_DC) + 2*pad_DC;
+  const mask_DC = document.createElement("canvas"); mask_DC.width = sw_DC; mask_DC.height = sh_DC;
+  const m_DC = mask_DC.getContext("2d", { willReadFrequently:true });
+  m_DC.fillStyle = "#000"; m_DC.translate(pad_DC, pad_DC); m_DC.scale(f_DC, f_DC);
+  lines_DC.forEach(pts_DC => fillRibbonAsDiscs_DC(m_DC, pts_DC, width_DC));
+  const sd_DC = m_DC.getImageData(0,0,sw_DC,sh_DC).data, field_DC = new Float32Array(sw_DC*sh_DC);
+  for (let i_DC=0;i_DC<field_DC.length;i_DC++) field_DC[i_DC] = sd_DC[i_DC*4+3]/255;
+  for (let pass_DC=0; pass_DC<3; pass_DC++) blurAlphaBox_DC(field_DC, sw_DC, sh_DC, radS_DC);
+  const out_DC = document.createElement("canvas"); out_DC.width = W2_DC; out_DC.height = H2_DC;
+  const o_DC = out_DC.getContext("2d"), img_DC = o_DC.createImageData(W2_DC, H2_DC), d_DC = img_DC.data;
+  const sharp_DC = rad_DC*2.5, rgb_DC = hexToRgb_DC(hex_DC).map(v_DC => Math.round(v_DC*255)); // edge slope of the blur ~ 1/(2.5*rad) per px
+  const lo_DC = 0.5 - 0.5/sharp_DC, hi_DC = 0.5 + 0.5/sharp_DC;
+  // classify each small cell: 0 = fully outside, 2 = fully inside, 1 = edge (only these need interpolation)
+  const cls_DC = new Uint8Array(sw_DC*sh_DC);
+  for (let y_DC=0;y_DC<sh_DC-1;y_DC++) for (let x_DC=0;x_DC<sw_DC-1;x_DC++){
+    const i_DC = y_DC*sw_DC + x_DC, a_DC = field_DC[i_DC], b_DC = field_DC[i_DC+1], c_DC = field_DC[i_DC+sw_DC], e_DC = field_DC[i_DC+sw_DC+1];
+    const mn_DC = Math.min(a_DC,b_DC,c_DC,e_DC), mx_DC = Math.max(a_DC,b_DC,c_DC,e_DC);
+    cls_DC[i_DC] = mx_DC <= lo_DC ? 0 : (mn_DC >= hi_DC ? 2 : 1);
+  }
+  const px32_DC = new Uint32Array(d_DC.buffer), le_DC = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+  const solid_DC = le_DC ? ((255<<24) | (rgb_DC[2]<<16) | (rgb_DC[1]<<8) | rgb_DC[0]) >>> 0 : ((rgb_DC[0]<<24) | (rgb_DC[1]<<16) | (rgb_DC[2]<<8) | 255) >>> 0;
+  const xs0_DC = new Int32Array(W2_DC), xst_DC = new Float32Array(W2_DC);
+  for (let x_DC=0;x_DC<W2_DC;x_DC++){ const fx_DC = (x_DC+0.5)*f_DC - 0.5 + pad_DC; xs0_DC[x_DC] = Math.floor(fx_DC); xst_DC[x_DC] = fx_DC - xs0_DC[x_DC]; }
+  for (let y_DC=0;y_DC<H2_DC;y_DC++){
+    const fy_DC = (y_DC+0.5)*f_DC - 0.5 + pad_DC, y0_DC = Math.floor(fy_DC), ty_DC = fy_DC - y0_DC, r0_DC = y0_DC*sw_DC, r1_DC = r0_DC + sw_DC, row_DC = y_DC*W2_DC;
+    for (let x_DC=0;x_DC<W2_DC;x_DC++){
+      const x0_DC = xs0_DC[x_DC], c_DC = cls_DC[r0_DC+x0_DC];
+      if (c_DC === 0) continue;
+      if (c_DC === 2){ px32_DC[row_DC+x_DC] = solid_DC; continue; }
+      const tx_DC = xst_DC[x_DC];
+      const top_DC = field_DC[r0_DC+x0_DC] + (field_DC[r0_DC+x0_DC+1]-field_DC[r0_DC+x0_DC])*tx_DC;
+      const bot_DC = field_DC[r1_DC+x0_DC] + (field_DC[r1_DC+x0_DC+1]-field_DC[r1_DC+x0_DC])*tx_DC;
+      const v_DC = (top_DC + (bot_DC-top_DC)*ty_DC - 0.5)*sharp_DC + 0.5;
+      if (v_DC <= 0) continue;
+      const k_DC = (row_DC + x_DC)*4;
+      d_DC[k_DC] = rgb_DC[0]; d_DC[k_DC+1] = rgb_DC[1]; d_DC[k_DC+2] = rgb_DC[2]; d_DC[k_DC+3] = v_DC >= 1 ? 255 : Math.round(v_DC*255);
+    }
+  }
+  o_DC.putImageData(img_DC, 0, 0);
+  ctx_DC.drawImage(out_DC, 0, 0);
+}
 /* Each generator returns a list of polylines (in 0..W, 0..H) that get stroked thick & round. */
 const PATTERN_GENERATORS_DC = {
   /* Flowing ribbons crossing the frame, like the mockup's thick organic line. */
@@ -1637,7 +1728,10 @@ const PATTERN_GENERATORS_DC = {
     return lines_DC;
   },
   loops(rng_DC,W_DC,H_DC){
-    const lines_DC=[], pts_DC=[], loops_DC = 2 + Math.floor(rng_DC()*2), r_DC = randomBetween_DC(0.2,0.32,rng_DC)*H_DC;
+    const lines_DC=[], pts_DC=[], loops_DC = 2 + Math.floor(rng_DC()*2), rRaw_DC = randomBetween_DC(0.2,0.32,rng_DC)*H_DC;
+    // v3.54: forward drift per radian vs loop size. When they are close, each loop collapses into a
+    // tiny knot that the thick ribbon turns into a "drip"; keep the loop clearly bigger than the drift.
+    const drift_DC = 1.16*W_DC/(loops_DC*Math.PI*2), r_DC = Math.min(Math.max(rRaw_DC, 1.44*drift_DC/1.25), 0.45*H_DC);
     const cy_DC = randomBetween_DC(0.35,0.65,rng_DC)*H_DC, wob_DC = randomBetween_DC(0.08,0.22,rng_DC)*H_DC, wf_DC = randomBetween_DC(0.6,1.4,rng_DC);
     for (let i_DC=0;i_DC<=300;i_DC++){ const t_DC=i_DC/300, a_DC=t_DC*loops_DC*Math.PI*2;
       pts_DC.push([-0.08*W_DC + t_DC*1.16*W_DC + Math.cos(a_DC)*r_DC*1.25, cy_DC + Math.sin(a_DC)*r_DC + Math.sin(t_DC*6.28*wf_DC)*wob_DC]); }
@@ -1665,14 +1759,15 @@ function drawRosetteTinted_DC(ctx_DC, hex_DC, cx_DC, cy_DC, size_DC, angle_DC){
   ctx_DC.save(); ctx_DC.translate(cx_DC, cy_DC); ctx_DC.rotate(angle_DC); ctx_DC.drawImage(off_DC, -size_DC/2, -size_DC/2, size_DC, size_DC); ctx_DC.restore();
 }
 /* Draw the whole illustration; strokeScale is relative to H. */
-function drawIllustration_DC(ctx_DC, W_DC, H_DC, palette_DC, seed_DC, strokeScale_DC){
+function drawIllustration_DC(ctx_DC, W_DC, H_DC, palette_DC, seed_DC, strokeScale_DC, quickForMeasure_DC){
   const rng_DC = createSeededRandom_DC(seed_DC);
   const patternName_DC = PATTERN_NAMES_DC[Math.floor(rng_DC()*PATTERN_NAMES_DC.length)];
   const lines_DC = PATTERN_GENERATORS_DC[patternName_DC](rng_DC, W_DC, H_DC);
   const rosX_DC = randomBetween_DC(0.18,0.82,rng_DC), rosY_DC = randomBetween_DC(0.42,0.58,rng_DC), rosA_DC = rng_DC()*Math.PI*2;
   ctx_DC.fillStyle = palette_DC.ground.hex; ctx_DC.fillRect(0,0,W_DC,H_DC);
   ctx_DC.strokeStyle = palette_DC.second.hex; ctx_DC.lineWidth = strokeScale_DC*H_DC; ctx_DC.lineCap = "round"; ctx_DC.lineJoin = "round";
-  lines_DC.forEach(pts_DC => { ctx_DC.beginPath(); catmullRomPath_DC(ctx_DC, pts_DC); ctx_DC.stroke(); });
+  if (quickForMeasure_DC){ ctx_DC.fillStyle = palette_DC.second.hex; lines_DC.forEach(pts_DC => fillRibbonAsDiscs_DC(ctx_DC, pts_DC, strokeScale_DC*H_DC)); } // area only: rounding the notches changes it by well under 1%
+  else drawRibbonsWithRoundedNotches_DC(ctx_DC, W_DC, H_DC, lines_DC, strokeScale_DC*H_DC, palette_DC.second.hex);
   const rosSize_DC = Math.min(Math.sqrt(0.10*W_DC*H_DC/ROSETTE_FILL_FRACTION_DC), H_DC*1.05);
   drawRosetteTinted_DC(ctx_DC, palette_DC.accent.hex, rosX_DC*W_DC, rosY_DC*H_DC, rosSize_DC, rosA_DC);
   return patternName_DC;
@@ -1681,7 +1776,7 @@ function drawIllustration_DC(ctx_DC, W_DC, H_DC, palette_DC, seed_DC, strokeScal
 function measureCoverage_DC(palette_DC, seed_DC, strokeScale_DC){
   const W_DC=280, H_DC=100, c_DC=document.createElement("canvas"); c_DC.width=W_DC; c_DC.height=H_DC;
   const ctx_DC = c_DC.getContext("2d", { willReadFrequently:true });
-  drawIllustration_DC(ctx_DC, W_DC, H_DC, palette_DC, seed_DC, strokeScale_DC);
+  drawIllustration_DC(ctx_DC, W_DC, H_DC, palette_DC, seed_DC, strokeScale_DC, true);
   const d_DC = ctx_DC.getImageData(0,0,W_DC,H_DC).data;
   const targets_DC = [palette_DC.ground, palette_DC.second, palette_DC.accent].map(c2_DC => hexToRgb_DC(c2_DC.hex).map(v_DC=>v_DC*255));
   const counts_DC=[0,0,0];
