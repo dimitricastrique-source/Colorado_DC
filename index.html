@@ -46,10 +46,10 @@ header.compact .byline{display:none}
 .logo{
   font-family:"Boldonse",sans-serif;font-weight:400;color:var(--ink);
   margin:0;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;
-  font-size:clamp(34px, 11.2vw, 150px);text-align:center;cursor:pointer;user-select:none;
+  font-size:clamp(34px, 11.2vw, 150px);text-align:center;cursor:default;user-select:none;
   padding-top:.06em;
 }
-.logo-text{display:inline-block}
+.logo-text{display:inline-block;cursor:pointer}
 .last-o{position:relative;display:inline-block}
 .byline{
   position:absolute;left:50%;top:var(--byline-top,50%);transform:translate(-50%,-50%);
@@ -335,7 +335,7 @@ header.compact .byline{display:none}
 </head>
 <body>
 
-<header id="siteHeader"><h1 class="logo" id="logo" title="Start over"><span class="logo-text" id="logoText">COLORAD<span class="last-o">O<span class="byline">BY<br>DIMITRI C.</span></span></span></h1>
+<header id="siteHeader"><h1 class="logo" id="logo"><span class="logo-text" id="logoText" title="Start over">COLORAD<span class="last-o">O<span class="byline">BY<br>DIMITRI C.</span></span></span></h1>
   <div class="chips" id="chips"></div></header>
 
 <main>
@@ -397,7 +397,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.52</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.53</span></p>
   </section>
 </main>
 
@@ -1901,7 +1901,7 @@ function wireBottomBar_DC(){
   document.getElementById("btnDownload").addEventListener("click", e_DC => { e_DC.stopPropagation(); toggleDownloadMenu_DC(); });
   menuEl_DC.querySelectorAll("button").forEach(b_DC => b_DC.addEventListener("click", e_DC => { e_DC.stopPropagation(); runDownloadAction_DC(b_DC.dataset.action); }));
   document.addEventListener("click", closeDownloadMenu_DC);
-  document.getElementById("logo").addEventListener("click", handleLogoClick_DC);
+  document.getElementById("logoText").addEventListener("click", handleLogoClick_DC);
   document.getElementById("btnMix").addEventListener("click", e_DC => { e_DC.stopPropagation(); mixSimulationColors_DC(); });
   document.getElementById("btnResetMix").addEventListener("click", e_DC => { e_DC.stopPropagation(); resetSimulationMix_DC(); });
   document.addEventListener("keydown", e_DC => {
