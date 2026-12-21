@@ -164,6 +164,8 @@ header.compact .byline{display:none}
 .hue-dot:active i{transform:scale(.9)}
 .hue-dot.muted i{opacity:.3}
 .hue-dot.mdot-empty{visibility:hidden;pointer-events:none}
+/* v3.51: separator line + gap between the muted group and the classic dots */
+.mdot-sep{grid-column:1/-1;align-self:center;height:1px;margin:5px 3px;background:currentColor;opacity:.25}
 .hue-dot[aria-current="true"] i{box-shadow:0 0 0 1.5px currentColor}
 @media (max-width:620px){
   /* compact phone layout: tools become one small row under the texts */
@@ -391,7 +393,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.50</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.51</span></p>
   </section>
 </main>
 
@@ -1293,6 +1295,7 @@ function buildCardHueDots_DC(){
         b_DC.addEventListener("click", e_DC => { e_DC.stopPropagation(); closeDownloadMenu_DC(); rerollGroundMutedInFamily_DC(name_DC); });
         box_DC.appendChild(b_DC);
       });
+      const sep_DC = document.createElement("span"); sep_DC.className = "mdot-sep"; sep_DC.setAttribute("aria-hidden", "true"); box_DC.appendChild(sep_DC);
     }
     FAMILIES_DC.forEach(([name_DC, dot_DC]) => {
       const b_DC = document.createElement("button");
