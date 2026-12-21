@@ -250,8 +250,9 @@ header.compact .byline{display:none}
 .muted-overlay.show{opacity:1}
 .muted-box{position:relative;width:min(760px,100%);display:flex;flex-direction:column;gap:12px;transform:translateY(10px);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .muted-overlay.show .muted-box{transform:none}
-.muted-orig{border-radius:18px;padding:12px 18px;display:flex;justify-content:space-between;gap:12px;font-size:13px;letter-spacing:.04em;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.muted-orig{border:0;font:inherit;cursor:pointer;text-align:left;width:100%;transition:transform .2s;border-radius:18px;padding:12px 18px;display:flex;justify-content:space-between;gap:12px;font-size:13px;letter-spacing:.04em;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .muted-orig b{letter-spacing:.14em}
+.muted-orig:hover{transform:scale(1.01)}
 .muted-card{border:0;border-radius:var(--radius-card);aspect-ratio:2.4/1;padding:clamp(18px,4vw,40px);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;
   text-align:left;cursor:pointer;font:inherit;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:transform .2s}
 .muted-card:hover{transform:scale(1.01)}
@@ -390,7 +391,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.48</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.49</span></p>
   </section>
 </main>
 
@@ -773,7 +774,8 @@ function classifyFamily_DC(c_DC){
   if (H_DC >= 40 && H_DC < 105 && C_DC < 0.075 && L_DC < 0.9) return "Brown";
   if (H_DC >= 350 || H_DC < 40){
     if (L_DC > 0.72) return "Pink";
-    if (H_DC >= 30 && L_DC < 0.5 && C_DC < 0.12) return "Brown";
+    if (H_DC >= 30 && H_DC < 40 && L_DC < 0.5 && C_DC < 0.12) return "Brown";   // v3.49 fix: was also catching 350-360° (mauves -> "Brown")
+    if ((H_DC >= 345 || H_DC < 12) && C_DC < 0.075) return "Pink";               // dusty rose / mauve, not red
     return "Red";
   }
   if (H_DC < 75) return (L_DC < 0.58 && C_DC < 0.14) ? "Brown" : "Orange";
@@ -803,7 +805,7 @@ const NAME_NOUNS_DC = {
   Brown:["Cocoa","Walnut","Tobacco","Caramel","Chai","Hazelnut","Toffee","Umber"], Yellow:["Butter","Saffron","Honey","Mustard","Lemon","Ochre"],
   Green:["Fern","Sage","Matcha","Olive","Ivy","Pistachio","Moss","Pine"], Turquoise:["Lagoon","Teal","Celadon","Seafoam","Verdigris","Petrol"],
   Blue:["Indigo","Denim","Cobalt","Harbor","Powder","Prussian","Ink"], Violet:["Plum","Lilac","Aubergine","Wisteria","Amethyst","Iris"],
-  Pink:["Rose","Blush","Peony","Flamingo","Raspberry","Petal"], White:["Ivory","Porcelain","Linen","Chalk","Rice","Cotton"],
+  Pink:["Rose","Blush","Peony","Flamingo","Raspberry","Petal","Mauve"], White:["Ivory","Porcelain","Linen","Chalk","Rice","Cotton"],
   Gray:["Fog","Pebble","Concrete","Ash","Stone","Slate"], Black:["Ink","Soot","Obsidian","Charcoal","Onyx","Jet"]
 };
 function generateProceduralName_DC(c_DC){
@@ -1465,7 +1467,7 @@ function showMutedPreview_DC(original_DC){
   ov_DC.innerHTML = `
     <div class="muted-box">
       <button class="muted-close glass" aria-label="Close">✕</button>
-      <div class="muted-orig" style="background:${original_DC.hex};color:${ink0_DC}"><b>YOUR CHOICE</b><span>${original_DC.name} · ${original_DC.hex}</span></div>
+      <button class="muted-orig" style="background:${original_DC.hex};color:${ink0_DC}" title="Use the original colour"><b>YOUR CHOICE</b><span>${original_DC.name} · ${original_DC.hex} &nbsp;→</span></button>
       <button class="muted-card" style="background:${muted_DC.hex};color:${ink_DC}">
         <span class="muted-label">MUTED</span>
         <span class="muted-name">${muted_DC.name}</span>
@@ -1475,6 +1477,7 @@ function showMutedPreview_DC(original_DC){
     </div>`;
   ov_DC.addEventListener("click", e_DC => { if (e_DC.target === ov_DC) closeMutedPreview_DC(); });
   ov_DC.querySelector(".muted-close").addEventListener("click", closeMutedPreview_DC);
+  ov_DC.querySelector(".muted-orig").addEventListener("click", () => { closeMutedPreview_DC(); openPaletteForGround_DC(original_DC); });   // v3.49: the original stays choosable
   ov_DC.querySelector(".muted-card").addEventListener("click", () => { closeMutedPreview_DC(); openPaletteForGround_DC(muted_DC); });
   document.body.appendChild(ov_DC);
   requestAnimationFrame(() => ov_DC.classList.add("show"));
