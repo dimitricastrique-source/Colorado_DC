@@ -397,7 +397,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.54</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.55</span></p>
   </section>
 </main>
 
@@ -1608,12 +1608,18 @@ function sampleCatmullRomCenterline_DC(pts_DC, spacing_DC){
   }
   return out_DC;
 }
-function fillRibbonAsDiscs_DC(ctx_DC, pts_DC, width_DC){
-  const r_DC = width_DC/2, spacing_DC = Math.max(0.5, width_DC*0.03);
-  const centre_DC = sampleCatmullRomCenterline_DC(pts_DC, spacing_DC);
-  ctx_DC.beginPath();
-  for (const q_DC of centre_DC){ ctx_DC.moveTo(q_DC[0]+r_DC, q_DC[1]); ctx_DC.arc(q_DC[0], q_DC[1], r_DC, 0, Math.PI*2); }
-  ctx_DC.fill("nonzero");
+/* v3.55: one path with hundreds of overlapping circles is fast in Chrome but very slow in Safari /
+   iOS (CoreGraphics), which made a tap take seconds on iPhone. Each disc is now stamped from one
+   small pre-drawn disc image, which every browser draws quickly. Spacing 8% of the width: the
+   scallops (< 0.2% of the width) disappear in the softening blur that follows. */
+function fillRibbonAsDiscs_DC(ctx_DC, pts_DC, width_DC, deviceScale_DC){
+  const r_DC = width_DC/2, spacing_DC = Math.max(0.5, width_DC*0.08);
+  const px_DC = Math.max(4, Math.ceil(width_DC*(deviceScale_DC || 1)*2) + 2);   // sprite drawn at 2x for a clean edge
+  const sprite_DC = document.createElement("canvas"); sprite_DC.width = sprite_DC.height = px_DC;
+  const s_DC = sprite_DC.getContext("2d");
+  s_DC.fillStyle = "#000"; s_DC.beginPath(); s_DC.arc(px_DC/2, px_DC/2, px_DC/2 - 1, 0, Math.PI*2); s_DC.fill();
+  const size_DC = width_DC * px_DC/(px_DC-2);                                    // the 1-cell margin, in user units
+  for (const q_DC of sampleCatmullRomCenterline_DC(pts_DC, spacing_DC)) ctx_DC.drawImage(sprite_DC, q_DC[0]-size_DC/2, q_DC[1]-size_DC/2, size_DC, size_DC);
 }
 /* Where a thick ribbon bends tighter than its own half-width, or crosses itself, the inside of
    the bend ends in a sharp notch that reads as "broken". The ribbons are drawn into a mask,
@@ -1632,6 +1638,29 @@ function blurAlphaBox_DC(a_DC, w_DC, h_DC, rad_DC){
       acc_DC += tmp_DC[Math.min(h_DC-1, y_DC+rad_DC+1)*w_DC + x_DC] - tmp_DC[Math.max(0, y_DC-rad_DC)*w_DC + x_DC]; } }
 }
 let RIBBON_NOTCH_SOFTNESS_DC = 0.3; // blur radius as a share of the ribbon's half-width
+/* v3.55: the softened ribbon shape only depends on the pattern seed, size and ribbon width, not on
+   the colours. It is kept (last few shapes) and simply re-tinted, so MIX, colour changes, undo/redo
+   and page re-layouts no longer recompute it; that work was what made phones feel slow in v3.54. */
+const ribbonMaskCache_DC = [];
+const RIBBON_MASK_CACHE_SIZE_DC = 3;
+function drawRibbonsCached_DC(ctx_DC, W_DC, H_DC, lines_DC, width_DC, hex_DC, cacheKey_DC){
+  let entry_DC = ribbonMaskCache_DC.find(e_DC => e_DC.key === cacheKey_DC);
+  if (!entry_DC){
+    const mask_DC = document.createElement("canvas");
+    mask_DC.width = Math.max(1, Math.round(W_DC)); mask_DC.height = Math.max(1, Math.round(H_DC));
+    drawRibbonsWithRoundedNotches_DC(mask_DC.getContext("2d"), W_DC, H_DC, lines_DC, width_DC, "#000000");
+    entry_DC = { key:cacheKey_DC, mask:mask_DC, tint:document.createElement("canvas") };
+    ribbonMaskCache_DC.unshift(entry_DC);
+    if (ribbonMaskCache_DC.length > RIBBON_MASK_CACHE_SIZE_DC) ribbonMaskCache_DC.pop();
+  }
+  const t_DC = entry_DC.tint;
+  if (t_DC.width !== entry_DC.mask.width || t_DC.height !== entry_DC.mask.height){ t_DC.width = entry_DC.mask.width; t_DC.height = entry_DC.mask.height; }
+  const tc_DC = t_DC.getContext("2d");
+  tc_DC.globalCompositeOperation = "copy"; tc_DC.drawImage(entry_DC.mask, 0, 0);
+  tc_DC.globalCompositeOperation = "source-in"; tc_DC.fillStyle = hex_DC; tc_DC.fillRect(0, 0, t_DC.width, t_DC.height);
+  tc_DC.globalCompositeOperation = "source-over";
+  ctx_DC.drawImage(t_DC, 0, 0);
+}
 function drawRibbonsWithRoundedNotches_DC(ctx_DC, W_DC, H_DC, lines_DC, width_DC, hex_DC){
   const W2_DC = Math.max(1, Math.round(W_DC)), H2_DC = Math.max(1, Math.round(H_DC));
   const rad_DC = Math.max(1, RIBBON_NOTCH_SOFTNESS_DC*width_DC/2);        // blur radius, full-size pixels
@@ -1643,7 +1672,7 @@ function drawRibbonsWithRoundedNotches_DC(ctx_DC, W_DC, H_DC, lines_DC, width_DC
   const mask_DC = document.createElement("canvas"); mask_DC.width = sw_DC; mask_DC.height = sh_DC;
   const m_DC = mask_DC.getContext("2d", { willReadFrequently:true });
   m_DC.fillStyle = "#000"; m_DC.translate(pad_DC, pad_DC); m_DC.scale(f_DC, f_DC);
-  lines_DC.forEach(pts_DC => fillRibbonAsDiscs_DC(m_DC, pts_DC, width_DC));
+  lines_DC.forEach(pts_DC => fillRibbonAsDiscs_DC(m_DC, pts_DC, width_DC, f_DC));
   const sd_DC = m_DC.getImageData(0,0,sw_DC,sh_DC).data, field_DC = new Float32Array(sw_DC*sh_DC);
   for (let i_DC=0;i_DC<field_DC.length;i_DC++) field_DC[i_DC] = sd_DC[i_DC*4+3]/255;
   for (let pass_DC=0; pass_DC<3; pass_DC++) blurAlphaBox_DC(field_DC, sw_DC, sh_DC, radS_DC);
@@ -1766,8 +1795,10 @@ function drawIllustration_DC(ctx_DC, W_DC, H_DC, palette_DC, seed_DC, strokeScal
   const rosX_DC = randomBetween_DC(0.18,0.82,rng_DC), rosY_DC = randomBetween_DC(0.42,0.58,rng_DC), rosA_DC = rng_DC()*Math.PI*2;
   ctx_DC.fillStyle = palette_DC.ground.hex; ctx_DC.fillRect(0,0,W_DC,H_DC);
   ctx_DC.strokeStyle = palette_DC.second.hex; ctx_DC.lineWidth = strokeScale_DC*H_DC; ctx_DC.lineCap = "round"; ctx_DC.lineJoin = "round";
-  if (quickForMeasure_DC){ ctx_DC.fillStyle = palette_DC.second.hex; lines_DC.forEach(pts_DC => fillRibbonAsDiscs_DC(ctx_DC, pts_DC, strokeScale_DC*H_DC)); } // area only: rounding the notches changes it by well under 1%
-  else drawRibbonsWithRoundedNotches_DC(ctx_DC, W_DC, H_DC, lines_DC, strokeScale_DC*H_DC, palette_DC.second.hex);
+  if (quickForMeasure_DC){ // area only (tiny hidden canvas): a plain stroke has the same area and is much faster
+    ctx_DC.strokeStyle = palette_DC.second.hex; ctx_DC.lineWidth = strokeScale_DC*H_DC; ctx_DC.lineCap = "round"; ctx_DC.lineJoin = "round";
+    lines_DC.forEach(pts_DC => { ctx_DC.beginPath(); catmullRomPath_DC(ctx_DC, pts_DC); ctx_DC.stroke(); }); }
+  else drawRibbonsCached_DC(ctx_DC, W_DC, H_DC, lines_DC, strokeScale_DC*H_DC, palette_DC.second.hex, `${seed_DC}|${patternName_DC}|${Math.round(W_DC)}x${Math.round(H_DC)}|${strokeScale_DC}`);
   const rosSize_DC = Math.min(Math.sqrt(0.10*W_DC*H_DC/ROSETTE_FILL_FRACTION_DC), H_DC*1.05);
   drawRosetteTinted_DC(ctx_DC, palette_DC.accent.hex, rosX_DC*W_DC, rosY_DC*H_DC, rosSize_DC, rosA_DC);
   return patternName_DC;
@@ -2006,7 +2037,14 @@ function wireBottomBar_DC(){
     if (e_DC.key === "Escape") closeDownloadMenu_DC();
   });
   let resizeTimer_DC=null;
-  window.addEventListener("resize", () => { clearTimeout(resizeTimer_DC); resizeTimer_DC = setTimeout(() => { fitLogoToContent_DC(); renderSimulation_DC(); }, 120); });
+  let lastSimBox_DC = "", lastLayoutWidth_DC = window.innerWidth;
+  // iOS fires "resize" each time the Safari/Firefox toolbar shows or hides while scrolling: only a real
+  // width change (rotation, window resize) needs the logo refit and the pattern redrawn.
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer_DC); resizeTimer_DC = setTimeout(() => {
+    if (window.innerWidth !== lastLayoutWidth_DC){ lastLayoutWidth_DC = window.innerWidth; fitLogoToContent_DC(); }
+    const r_DC = simCanvas_DC.getBoundingClientRect(), box_DC = `${Math.round(r_DC.width)}x${Math.round(r_DC.height)}`;
+    if (box_DC !== lastSimBox_DC){ lastSimBox_DC = box_DC; renderSimulation_DC(); }
+  }, 120); });
 }
 /* Size COLORADO so its width matches the cards/grid below; it is then stretched vertically (taller). */
 let logoWidthPer100px_DC = 0;
