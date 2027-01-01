@@ -409,7 +409,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.56</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.57</span></p>
   </section>
 </main>
 
@@ -1086,6 +1086,7 @@ function makeToneVariant_DC(c_DC, direction_DC, step_DC){
                          : base_DC.C * Math.pow(0.94, dL_DC / 0.06);          // lighter: -6% per step
   const v_DC = makeColor_DC("", oklchToHexInGamut_DC(clamp01_DC(base_DC.L + dL_DC), C_DC, base_DC.H), c_DC.curated);
   v_DC.toneBase = base_DC; v_DC.toneDL = dL_DC; v_DC.baseName = base_DC.name; v_DC.tone = tone_DC;
+  if (c_DC.mutedFamily) v_DC.mutedFamily = c_DC.mutedFamily;   // v3.57: Deeper/Lighter of a muted pick keeps its muted dot lit
   v_DC.name = tone_DC === 0 ? base_DC.name : `${base_DC.name} ${tone_DC > 0 ? "+" : "−"}${Math.abs(tone_DC)}`;
   return v_DC;
 }
@@ -1246,6 +1247,7 @@ function suggestSameFamily_DC(slot_DC){
   if (!ok_DC.length){ showToast_DC("No other tone in this family keeps the contrast"); return; }
   ok_DC.sort((a_DC,b_DC) => (b_DC.curated - a_DC.curated) || (rand_DC() - 0.5));
   const pick_DC = rand_DC() < 0.5 ? ok_DC[0] : pickRandom_DC(ok_DC);
+  if (cur_DC.mutedFamily && pick_DC.C <= MUTED_MAX_CHROMA_DC) pick_DC.mutedFamily = cur_DC.mutedFamily;   // v3.57: a sibling that is still muted keeps the muted dot
   pushHistory_DC({ ...state_DC, [slot_DC]:pick_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined });
 }
 /* Colour dots on each card: force a new suggestion for that card inside one family (Red, Orange, ... Black).
@@ -1530,7 +1532,11 @@ function recalculateAfterSwap_DC(p_DC, draggedSlot_DC){
   if (!best_DC) best_DC = resuggestAroundDraggedColor_DC(p_DC, draggedSlot_DC);   // last resort: new partners for the dragged colour
   if (!best_DC) return null;
   const out_DC = { ...best_DC.palette }, changed_DC = [];
-  SWAP_SLOTS_DC.forEach(k_DC => { if (out_DC[k_DC] !== p_DC[k_DC]){ out_DC[k_DC] = namedColorFromOklab_DC(out_DC[k_DC].lab); changed_DC.push(k_DC); } });
+  SWAP_SLOTS_DC.forEach(k_DC => { if (out_DC[k_DC] !== p_DC[k_DC]){
+    const src_DC = p_DC[k_DC];
+    out_DC[k_DC] = namedColorFromOklab_DC(out_DC[k_DC].lab); changed_DC.push(k_DC);
+    if (src_DC.mutedFamily && out_DC[k_DC].C <= MUTED_MAX_CHROMA_DC) out_DC[k_DC].mutedFamily = src_DC.mutedFamily;   // v3.57: a nudged muted colour stays "muted"
+  } });
   return { palette:out_DC, changed:changed_DC };
 }
 function swapCardColors_DC(fromSlot_DC, toSlot_DC){
@@ -1624,7 +1630,7 @@ function makeMutedVersion_DC(c_DC){
   return raw_DC === c_DC ? c_DC : namedColorFromOklab_DC(raw_DC.lab);
 }
 /* Same as makeMutedVersion_DC but without the (slower) naming: used for the many candidates of the muted dots. */
-const MUTED_L_MIN_DC = 0.30, MUTED_L_MAX_DC = 0.72;   // "dusty" band used by the muted dots
+const MUTED_L_MIN_DC = 0.30, MUTED_L_MAX_DC = 0.72, MUTED_MAX_CHROMA_DC = 0.075;   // "dusty" band used by the muted dots
 function makeMutedColorRaw_DC(c_DC){
   // v3.56: pulled harder toward mid-lightness (35 % instead of 20 %) and, for light results, less chroma:
   // a pale pink stayed a pastel (#E8B1AE) instead of a dusty/muddy tone.
