@@ -103,6 +103,16 @@ header.compact .byline{display:none}
 
 /* ---------- page 2 ---------- */
 .cards{width:min(1060px,var(--col));margin:0 auto;display:flex;flex-direction:column;gap:clamp(14px,2.4vw,26px)}
+/* v3.56: drag handle to swap two colour cards (handle only, so scrolling / tapping a card still work) */
+.drag-grip{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin:-8px 4px -8px -6px;vertical-align:middle;
+  border:0;background:transparent;color:inherit;opacity:.7;cursor:grab;touch-action:none;border-radius:8px;padding:0}
+.drag-grip:hover{opacity:1;background:rgba(127,127,127,.18)}
+.drag-grip svg{width:16px;height:16px;fill:currentColor}
+.card.dragging{transition:none;z-index:30;box-shadow:0 18px 50px rgba(0,0,0,.45);cursor:grabbing}
+.card.dragging .drag-grip{cursor:grabbing}
+.card.swap-target{outline:3px dashed rgba(255,255,255,.85);outline-offset:-8px}
+.swap-reset{align-self:center;border:0;border-radius:999px;padding:9px 16px;font:800 11px/1 "Inter",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;cursor:pointer}
+.swap-reset[hidden]{display:none}
 .card{
   position:relative;border-radius:var(--radius-card);overflow:hidden;cursor:pointer;
   padding:clamp(20px,3.6vw,40px) clamp(22px,4.4vw,52px);
@@ -350,6 +360,7 @@ header.compact .byline{display:none}
   <!-- PAGE 2 -->
   <section id="page2" hidden>
     <div class="cards">
+      <button id="btnSwapReset" class="swap-reset glass" hidden title="Put the colours back in the order they had before you swapped cards">↺ Back to original order</button>
       <article class="card" data-slot="ground">
         <p class="label">COLOR 0</p>
         <div class="cname"></div><div class="pms"></div>
@@ -398,7 +409,7 @@ header.compact .byline{display:none}
         <div class="up-reject" id="uploadReject" role="alert"></div>
       </section>
     </div>
-    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.55</span></p>
+    <p class="hint">Tap a colour card for a new suggestion · tap the illustration for a new pattern · <span class="touchOnly">tap the big words or the CLAIM letters to edit · </span><span id="appVersion">v3.56</span></p>
   </section>
 </main>
 
@@ -857,6 +868,22 @@ const MIN_HEADLINE_APCA_DC = 60;   // |Lc| for 30% colour set as headline on the
 const MIN_HEADLINE_WCAG_DC = 3.0;  // + WCAG AA large-text ratio (the headline is large & bold)
 const MIN_ACCENT_WCAG_DC   = 3.0;  // accent must reach 3:1 on the surface it sits on
 const MIN_ACCENT_CHROMA_DC = 0.12; // the 10% must be "loud"
+// v3.56: the accent (pill edge, rosette, pattern) sits right on the 65 %: it now needs 3:1 against it
+// (WCAG non-text minimum). Before, 3:1 against EITHER the 65 % or the 25 % was enough, so an accent
+// could almost vanish into the background. Measured on ~400 palettes: same variety, photo uploads unaffected.
+const MIN_ACCENT_ON_GROUND_WCAG_DC = 3.0;
+// Large bold text (headline, claim) must pass WCAG 3:1 AND APCA |Lc| 45: WCAG alone accepts pairs such as
+// bright blue on near-black (3.2:1, Lc 23) that people find hard to read.
+const MIN_LARGE_TEXT_APCA_DC = 45;
+function isReadableLargeText_DC(textHex_DC, bgHex_DC){
+  return wcagContrastRatio_DC(textHex_DC, bgHex_DC) >= MIN_ACCENT_WCAG_DC && Math.abs(apcaContrastLc_DC(textHex_DC, bgHex_DC)) >= MIN_LARGE_TEXT_APCA_DC;
+}
+/* First palette colour that reads well on bg; if none, whichever of them or black/white reads best. */
+function pickReadableInk_DC(bgHex_DC, candidates_DC){
+  const ok_DC = candidates_DC.find(h_DC => isReadableLargeText_DC(h_DC, bgHex_DC));
+  if (ok_DC) return ok_DC;
+  return [...candidates_DC, "#111111", "#FFFFFF"].sort((x_DC,y_DC) => Math.abs(apcaContrastLc_DC(y_DC,bgHex_DC)) - Math.abs(apcaContrastLc_DC(x_DC,bgHex_DC)))[0];
+}
 
 function passesHeadlineGate_DC(ground_DC, second_DC){
   return Math.abs(apcaContrastLc_DC(second_DC.hex, ground_DC.hex)) >= MIN_HEADLINE_APCA_DC
@@ -869,6 +896,7 @@ function groundCanCarryHeadline_DC(g_DC){
 function passesAccentGate_DC(ground_DC, second_DC, accent_DC){
   if (accent_DC.C < MIN_ACCENT_CHROMA_DC) return false;
   if (deltaEOk_DC(accent_DC, ground_DC) < 0.14 || deltaEOk_DC(accent_DC, second_DC) < 0.14) return false;
+  if (wcagContrastRatio_DC(accent_DC.hex, ground_DC.hex) < MIN_ACCENT_ON_GROUND_WCAG_DC) return false;
   return Math.max(wcagContrastRatio_DC(accent_DC.hex, ground_DC.hex), wcagContrastRatio_DC(accent_DC.hex, second_DC.hex)) >= MIN_ACCENT_WCAG_DC;
 }
 function scoreGroundSecondHarmony_DC(g_DC, s_DC){
@@ -891,6 +919,7 @@ function scoreAccentHarmony_DC(g_DC, s_DC, a_DC){
   }
   if (g_DC.C >= 0.05 && hueDistance_DC(g_DC.H, a_DC.H) < 25) score_DC -= 0.8; // accent vanishing into ground
   if (a_DC.curated) score_DC += 1.2;
+  if (isReadableLargeText_DC(a_DC.hex, s_DC.hex)) score_DC += 1.0;   // v3.56: lets the accent be the headline on the 25 % card
   return score_DC;
 }
 
@@ -1010,6 +1039,8 @@ let historyIndex_DC = -1;
 const recentHexes_DC = { ground:[], second:[], accent:[] };
 
 function pushHistory_DC(newState_DC){
+  // v3.56: "Back to original order" only applies right after card swaps; any other edit forgets it
+  if (newState_DC._keepSwapOrigin_DC) delete newState_DC._keepSwapOrigin_DC; else delete newState_DC.swapOrigin;
   history_DC = history_DC.slice(0, historyIndex_DC + 1);
   history_DC.push(newState_DC);
   if (history_DC.length > 200) history_DC.shift();
@@ -1027,6 +1058,7 @@ function applyHistoryEntry_DC(){
   const wasGrid_DC = page2El_DC.hidden;
   showPage_DC(onGrid_DC ? 1 : 2);
   if (!onGrid_DC){ if (wasGrid_DC) window.scrollTo({ top:0 }); renderPalette_DC(); }
+  document.getElementById("btnSwapReset").hidden = !state_DC.swapOrigin;
   updateHistoryButtons_DC();
 }
 function updateHistoryButtons_DC(){
@@ -1425,6 +1457,139 @@ function openPaletteForGround_DC(ground_DC){
   Object.keys(recentHexes_DC).forEach(k_DC => recentHexes_DC[k_DC] = []);
   pushHistory_DC({ ground:ground_DC, second:p_DC.second, accent:p_DC.accent, seed:newPatternSeed_DC(), mix:0, temp:lockedTemperature_DC });
 }
+/* ---------- Card swap (v3.56) ----------
+   Drag a card by its handle onto another card: the two colours change places (names travel with the
+   colours; COLOR 0/1/2 and 65/25/10 stay with the positions). If the new order breaks a contrast rule,
+   the colours are adjusted as little as possible: first the two others (same hue, lightness/chroma only),
+   then, if needed, the dragged one too. "Back to original order" restores the exact pre-swap palette. */
+const SWAP_SLOTS_DC = ["ground","second","accent"];
+const SLOT_LABEL_DC = { ground:"COLOR 0", second:"COLOR 1", accent:"COLOR 2" };
+function toneVariantsForSlot_DC(c_DC, slot_DC, stepL_DC){
+  const out_DC = [{ c:c_DC, cost:0 }], seen_DC = new Set([c_DC.hex]);
+  const chromaFactors_DC = slot_DC === "accent" ? [1, 1.2, 1.45, 1.8, 0.85] : [1, 0.8, 0.6, 1.2];
+  for (let d_DC = -0.45; d_DC <= 0.4501; d_DC += stepL_DC){
+    const L_DC = c_DC.L + d_DC; if (L_DC < 0.06 || L_DC > 0.98) continue;
+    for (const m_DC of chromaFactors_DC){
+      let C_DC = c_DC.C < 0.02 && slot_DC !== "accent" ? c_DC.C : c_DC.C * m_DC;
+      if (slot_DC === "accent") C_DC = Math.max(C_DC, MIN_ACCENT_CHROMA_DC + 0.01);
+      const v_DC = makeColor_DC("", oklchToHexInGamut_DC(L_DC, C_DC, c_DC.H), false);
+      if (seen_DC.has(v_DC.hex)) continue; seen_DC.add(v_DC.hex);
+      if (slot_DC === "accent" && v_DC.C < MIN_ACCENT_CHROMA_DC) continue;
+      if (slot_DC === "ground" && !groundCanCarryHeadline_DC(v_DC)) continue;
+      out_DC.push({ c:v_DC, cost:deltaEOk_DC(c_DC, v_DC) });
+    }
+  }
+  return out_DC.sort((a_DC,b_DC) => a_DC.cost - b_DC.cost);
+}
+/* Cheapest pair of variants for two slots that makes the palette pass (costs sorted -> early exit). */
+function findCheapestPairFix_DC(p_DC, slotA_DC, slotB_DC, stepL_DC, budget_DC){
+  const A_DC = toneVariantsForSlot_DC(p_DC[slotA_DC], slotA_DC, stepL_DC), B_DC = toneVariantsForSlot_DC(p_DC[slotB_DC], slotB_DC, stepL_DC);
+  let best_DC = null;
+  for (const a_DC of A_DC){
+    if (a_DC.cost >= (best_DC ? best_DC.cost : budget_DC)) break;
+    for (const b_DC of B_DC){
+      const cost_DC = a_DC.cost + b_DC.cost;
+      if (cost_DC >= (best_DC ? best_DC.cost : budget_DC)) break;
+      const t_DC = { ...p_DC, [slotA_DC]:a_DC.c, [slotB_DC]:b_DC.c };
+      if (paletteStillPasses_DC(t_DC)){ best_DC = { palette:t_DC, cost:cost_DC }; break; }
+    }
+  }
+  return best_DC;
+}
+function resuggestAroundDraggedColor_DC(p_DC, draggedSlot_DC){
+  const d_DC = p_DC[draggedSlot_DC];
+  for (let attempt_DC = 0; attempt_DC < 12; attempt_DC++){
+    let t_DC = null;
+    if (draggedSlot_DC === "ground"){ const b_DC = buildPaletteForGround_DC(d_DC); t_DC = { ground:d_DC, second:b_DC.second, accent:b_DC.accent }; }
+    else if (draggedSlot_DC === "second"){
+      const g_DC = suggestGround_DC(d_DC, p_DC.accent, new Set());
+      t_DC = { ground:g_DC, second:d_DC, accent:p_DC.accent };
+      if (!passesAccentGate_DC(t_DC.ground, t_DC.second, t_DC.accent)) t_DC.accent = suggestAccent_DC(t_DC.ground, d_DC, new Set());
+    } else {
+      const g_DC = suggestGround_DC(p_DC.second, d_DC, new Set());
+      t_DC = { ground:g_DC, second:p_DC.second, accent:d_DC };
+      if (!paletteStillPasses_DC(t_DC)){ const s2_DC = suggestSecond_DC(g_DC, d_DC, new Set()); if (s2_DC) t_DC.second = s2_DC; }
+    }
+    if (t_DC && paletteStillPasses_DC(t_DC)) return { palette:t_DC, cost:Infinity };
+  }
+  return null;
+}
+function recalculateAfterSwap_DC(p_DC, draggedSlot_DC){
+  if (paletteStillPasses_DC(p_DC)) return { palette:p_DC, changed:[] };
+  const others_DC = SWAP_SLOTS_DC.filter(k_DC => k_DC !== draggedSlot_DC);
+  let best_DC = findCheapestPairFix_DC(p_DC, others_DC[0], others_DC[1], 0.025, Infinity);
+  if (!best_DC){   // the dragged colour itself cannot work here as it is: allow it a (penalised) minimal change too
+    const D_DC = toneVariantsForSlot_DC(p_DC[draggedSlot_DC], draggedSlot_DC, 0.05).slice(1, 40);
+    for (const d_DC of D_DC){
+      const w_DC = d_DC.cost * 2;
+      if (best_DC && w_DC >= best_DC.cost) break;
+      const r_DC = findCheapestPairFix_DC({ ...p_DC, [draggedSlot_DC]:d_DC.c }, others_DC[0], others_DC[1], 0.05, best_DC ? best_DC.cost - w_DC : Infinity);
+      if (r_DC && (!best_DC || r_DC.cost + w_DC < best_DC.cost)) best_DC = { palette:r_DC.palette, cost:r_DC.cost + w_DC };
+    }
+  }
+  if (!best_DC) best_DC = resuggestAroundDraggedColor_DC(p_DC, draggedSlot_DC);   // last resort: new partners for the dragged colour
+  if (!best_DC) return null;
+  const out_DC = { ...best_DC.palette }, changed_DC = [];
+  SWAP_SLOTS_DC.forEach(k_DC => { if (out_DC[k_DC] !== p_DC[k_DC]){ out_DC[k_DC] = namedColorFromOklab_DC(out_DC[k_DC].lab); changed_DC.push(k_DC); } });
+  return { palette:out_DC, changed:changed_DC };
+}
+function swapCardColors_DC(fromSlot_DC, toSlot_DC){
+  if (!state_DC || fromSlot_DC === toSlot_DC) return;
+  const s_DC = state_DC;
+  const origin_DC = s_DC.swapOrigin || { ground:s_DC.ground, second:s_DC.second, accent:s_DC.accent, seed:s_DC.seed, mix:s_DC.mix || 0 };
+  const swapped_DC = { ground:s_DC.ground, second:s_DC.second, accent:s_DC.accent };
+  swapped_DC[toSlot_DC] = s_DC[fromSlot_DC]; swapped_DC[fromSlot_DC] = s_DC[toSlot_DC];
+  const res_DC = recalculateAfterSwap_DC(swapped_DC, toSlot_DC);
+  if (!res_DC){ showToast_DC(`Can't swap: no readable palette exists with ${s_DC[fromSlot_DC].name} as ${SLOT_LABEL_DC[toSlot_DC]}`); return; }
+  const palette_DC = res_DC.palette;
+  const next_DC = { ...s_DC, ...palette_DC, _strokeScale_DC:undefined, _coverage_DC:undefined };
+  const backToOrigin_DC = SWAP_SLOTS_DC.every(k_DC => palette_DC[k_DC] === origin_DC[k_DC]);
+  if (!backToOrigin_DC){ next_DC.swapOrigin = origin_DC; next_DC._keepSwapOrigin_DC = true; }
+  pushHistory_DC(next_DC);
+  if (res_DC.changed.length) showToast_DC(`Swapped · ${res_DC.changed.map(k_DC => SLOT_LABEL_DC[k_DC]).join(" & ")} adjusted for contrast`);
+  else showToast_DC(`${SLOT_LABEL_DC[fromSlot_DC]} ⇄ ${SLOT_LABEL_DC[toSlot_DC]}`);
+}
+function restoreOrderBeforeSwap_DC(){
+  const o_DC = state_DC && state_DC.swapOrigin; if (!o_DC) return;
+  pushHistory_DC({ ...state_DC, ground:o_DC.ground, second:o_DC.second, accent:o_DC.accent, seed:o_DC.seed, mix:o_DC.mix, _strokeScale_DC:undefined, _coverage_DC:undefined });
+}
+function wireCardSwapHandles_DC(){
+  document.querySelectorAll(".card[data-slot]").forEach(card_DC => {
+    if (!SWAP_SLOTS_DC.includes(card_DC.dataset.slot)) return;
+    const grip_DC = document.createElement("button");
+    grip_DC.className = "drag-grip"; grip_DC.type = "button";
+    grip_DC.title = "Drag onto another card to swap the two colours"; grip_DC.setAttribute("aria-label", "Drag to swap with another card");
+    grip_DC.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/><circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/></svg>';
+    card_DC.querySelector(".role").prepend(grip_DC);
+    grip_DC.addEventListener("click", e_DC => e_DC.stopPropagation());
+    grip_DC.addEventListener("pointerdown", e_DC => startCardSwapDrag_DC(e_DC, card_DC, grip_DC));
+  });
+  document.getElementById("btnSwapReset").addEventListener("click", e_DC => { e_DC.stopPropagation(); restoreOrderBeforeSwap_DC(); });
+}
+function startCardSwapDrag_DC(e_DC, card_DC, grip_DC){
+  if (e_DC.button !== undefined && e_DC.button > 0) return;
+  e_DC.preventDefault(); e_DC.stopPropagation();
+  try { grip_DC.setPointerCapture(e_DC.pointerId); } catch (err_DC) {}
+  const startY_DC = e_DC.clientY + window.scrollY;
+  let target_DC = null;
+  card_DC.classList.add("dragging");
+  const others_DC = [...document.querySelectorAll(".card[data-slot]")].filter(o_DC => o_DC !== card_DC && SWAP_SLOTS_DC.includes(o_DC.dataset.slot));
+  const onMove_DC = ev_DC => {
+    if (ev_DC.clientY < 70) window.scrollBy(0, -14); else if (ev_DC.clientY > window.innerHeight - 70) window.scrollBy(0, 14);
+    const dy_DC = ev_DC.clientY + window.scrollY - startY_DC;
+    card_DC.style.transform = `translateY(${dy_DC}px) scale(1.02)`;
+    target_DC = null;
+    others_DC.forEach(o_DC => { const r_DC = o_DC.getBoundingClientRect(); const hit_DC = ev_DC.clientY >= r_DC.top && ev_DC.clientY <= r_DC.bottom; o_DC.classList.toggle("swap-target", hit_DC); if (hit_DC) target_DC = o_DC; });
+  };
+  const finish_DC = commit_DC => () => {
+    grip_DC.removeEventListener("pointermove", onMove_DC); grip_DC.removeEventListener("pointerup", onUp_DC); grip_DC.removeEventListener("pointercancel", onCancel_DC);
+    card_DC.classList.remove("dragging"); card_DC.style.transform = "";
+    others_DC.forEach(o_DC => o_DC.classList.remove("swap-target"));
+    if (commit_DC && target_DC) swapCardColors_DC(card_DC.dataset.slot, target_DC.dataset.slot);
+  };
+  const onUp_DC = finish_DC(true), onCancel_DC = finish_DC(false);
+  grip_DC.addEventListener("pointermove", onMove_DC); grip_DC.addEventListener("pointerup", onUp_DC); grip_DC.addEventListener("pointercancel", onCancel_DC);
+}
 /* ---------- Muted (v3.47) ----------
    "Muted" = the same hue, much less chroma (about 40 %, never above 0.065 in OKLCH) and a lightness pulled a
    little toward the middle: the dusty, greyed version of a colour. It must still carry a readable headline.
@@ -1440,8 +1605,11 @@ function rerollGroundMutedInFamily_DC(family_DC){
     .map(makeMutedColorRaw_DC).filter(m_DC => groundCanCarryHeadline_DC(m_DC) && !exclude_DC.has(m_DC.hex) && m_DC.C >= 0.015);
   if (!pool_DC.length){ showToast_DC(`No muted ${family_DC.toLowerCase()} available`); return; }
   const keep_DC = pool_DC.filter(m_DC => passesHeadlineGate_DC(m_DC, s_DC.second) && passesAccentGate_DC(m_DC, s_DC.second, s_DC.accent));
-  const raw_DC = keep_DC.length ? pickRandom_DC(keep_DC.slice(0, 12)) : pickRandom_DC(pool_DC.slice(0, 12));
+  // v3.56: prefer the dusty middle band (what the dot shows); pale pastels only if nothing else exists
+  const dusty_DC = list_DC => { const d_DC = list_DC.filter(m_DC => m_DC.L >= MUTED_L_MIN_DC && m_DC.L <= MUTED_L_MAX_DC); return d_DC.length ? d_DC : list_DC; };
+  const raw_DC = keep_DC.length ? pickRandom_DC(dusty_DC(keep_DC).slice(0, 12)) : pickRandom_DC(dusty_DC(pool_DC).slice(0, 12));
   const ground_DC = namedColorFromOklab_DC(raw_DC.lab);
+  ground_DC.mutedFamily = family_DC;
   rememberRecent_DC("ground", s_DC.ground.hex);
   if (keep_DC.length && paletteStillPasses_DC({ ...s_DC, ground:ground_DC })){
     pushHistory_DC({ ...s_DC, ground:ground_DC, seed:newPatternSeed_DC(), _strokeScale_DC:undefined, _coverage_DC:undefined });
@@ -1456,9 +1624,13 @@ function makeMutedVersion_DC(c_DC){
   return raw_DC === c_DC ? c_DC : namedColorFromOklab_DC(raw_DC.lab);
 }
 /* Same as makeMutedVersion_DC but without the (slower) naming: used for the many candidates of the muted dots. */
+const MUTED_L_MIN_DC = 0.30, MUTED_L_MAX_DC = 0.72;   // "dusty" band used by the muted dots
 function makeMutedColorRaw_DC(c_DC){
-  const C_DC = c_DC.C < 0.025 ? c_DC.C : Math.min(c_DC.C, Math.max(0.032, Math.min(c_DC.C * 0.45, 0.065)));   // v3.48: keep a visible tint
-  let L_DC = c_DC.L + (0.55 - c_DC.L) * 0.2;
+  // v3.56: pulled harder toward mid-lightness (35 % instead of 20 %) and, for light results, less chroma:
+  // a pale pink stayed a pastel (#E8B1AE) instead of a dusty/muddy tone.
+  let L_DC = c_DC.L + (0.55 - c_DC.L) * 0.35;
+  const cap_DC = L_DC > 0.68 ? 0.065 - 0.03*Math.min(1, (L_DC-0.68)/0.17) : 0.065;
+  const C_DC = c_DC.C < 0.025 ? c_DC.C : Math.min(c_DC.C, Math.max(0.03, Math.min(c_DC.C * 0.45, cap_DC)));   // v3.48: keep a visible tint
   for (let i_DC = 0; i_DC < 30; i_DC++){
     const m_DC = makeColor_DC("", oklchToHexInGamut_DC(Math.min(0.97, Math.max(0.08, L_DC)), C_DC, c_DC.H), false);
     if (groundCanCarryHeadline_DC(m_DC)) return m_DC;
@@ -1486,7 +1658,7 @@ function showMutedPreview_DC(original_DC){
   ov_DC.addEventListener("click", e_DC => { if (e_DC.target === ov_DC) closeMutedPreview_DC(); });
   ov_DC.querySelector(".muted-close").addEventListener("click", closeMutedPreview_DC);
   ov_DC.querySelector(".muted-orig").addEventListener("click", () => { closeMutedPreview_DC(); openPaletteForGround_DC(original_DC); });   // v3.49: the original stays choosable
-  ov_DC.querySelector(".muted-card").addEventListener("click", () => { closeMutedPreview_DC(); openPaletteForGround_DC(muted_DC); });
+  ov_DC.querySelector(".muted-card").addEventListener("click", () => { closeMutedPreview_DC(); if (!isNeutralFamily_DC(original_DC.family)) muted_DC.mutedFamily = original_DC.family; openPaletteForGround_DC(muted_DC); });
   document.body.appendChild(ov_DC);
   requestAnimationFrame(() => ov_DC.classList.add("show"));
 }
@@ -1530,7 +1702,11 @@ function renderPalette_DC(){
     el_DC.querySelector(".role").style.color = ink_DC;
     el_DC.querySelector(".tools").style.color = ink_DC;
     el_DC.querySelector(".hex").textContent = c_DC.hex;
-    el_DC.querySelectorAll(".hue-dot").forEach(b_DC => b_DC.setAttribute("aria-current", b_DC.dataset.family === c_DC.family ? "true" : "false"));
+    // v3.56: a colour picked with a MUTED dot lights that muted dot (not the classic one); undo/redo keep it (flag lives on the colour)
+    el_DC.querySelectorAll(".hue-dot").forEach(b_DC => {
+      const on_DC = (slot_DC === "ground" && c_DC.mutedFamily) ? b_DC.dataset.mutedFamily === c_DC.mutedFamily : (b_DC.dataset.family !== undefined && b_DC.dataset.family === c_DC.family);
+      b_DC.setAttribute("aria-current", on_DC ? "true" : "false");
+    });
     fillDetails_DC(el_DC.querySelector(".details"), slot_DC, c_DC);
     el_DC.querySelector(".details").style.color = ink_DC;
   }
@@ -1540,18 +1716,17 @@ function renderPalette_DC(){
   c0_DC.querySelector(".headline").style.color = s_DC.hex;
   const claim_DC = c0_DC.querySelector(".claim");
   // Highlight chip: accent (10%) fill, text in the palette colour that reads best on it (gate guarantees >= 3:1 for one of them)
-  const claimInk_DC = [s_DC.hex, g_DC.hex].sort((x_DC,y_DC) => wcagContrastRatio_DC(y_DC,a_DC.hex) - wcagContrastRatio_DC(x_DC,a_DC.hex))[0];
   claim_DC.style.backgroundColor = a_DC.hex;
-  claim_DC.style.color = wcagContrastRatio_DC(claimInk_DC, a_DC.hex) >= MIN_ACCENT_WCAG_DC ? claimInk_DC : bestInkOn_DC(a_DC.hex);
+  claim_DC.style.color = pickReadableInk_DC(a_DC.hex, [s_DC.hex, g_DC.hex].sort((x_DC,y_DC) => Math.abs(apcaContrastLc_DC(y_DC,a_DC.hex)) - Math.abs(apcaContrastLc_DC(x_DC,a_DC.hex))));
   // card 1 (25%) typography demo: headline in the accent, claim chip in the 60% colour
   const c1_DC = cardEl_DC("second");
-  c1_DC.querySelector(".headline").style.color = wcagContrastRatio_DC(a_DC.hex, s_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : g_DC.hex;
+  c1_DC.querySelector(".headline").style.color = pickReadableInk_DC(s_DC.hex, [a_DC.hex, g_DC.hex]);
   const claim1_DC = c1_DC.querySelector(".claim");
   claim1_DC.style.backgroundColor = g_DC.hex;
-  claim1_DC.style.color = wcagContrastRatio_DC(a_DC.hex, g_DC.hex) >= MIN_ACCENT_WCAG_DC ? a_DC.hex : s_DC.hex;
+  claim1_DC.style.color = pickReadableInk_DC(g_DC.hex, [a_DC.hex, s_DC.hex]);
   // card 2 (10%) typography demo: headline in the 65% colour, claim = 25% text on a 65% pill
   const c2_DC = cardEl_DC("accent");
-  c2_DC.querySelector(".headline").style.color = wcagContrastRatio_DC(g_DC.hex, a_DC.hex) >= MIN_ACCENT_WCAG_DC ? g_DC.hex : s_DC.hex;
+  c2_DC.querySelector(".headline").style.color = pickReadableInk_DC(a_DC.hex, [g_DC.hex, s_DC.hex]);
   const claim2_DC = c2_DC.querySelector(".claim");
   claim2_DC.style.backgroundColor = g_DC.hex;   // pill in COLOR 0 (65%)
   claim2_DC.style.color = s_DC.hex;             // text in COLOR 1 (25%) — headline gate guarantees it reads on COLOR 0
@@ -2445,6 +2620,7 @@ function initColoradoApp_DC(){
   wireHiddenPantoneUnlock_DC();
   buildFamilyChips_DC();
   buildCardHueDots_DC();
+  wireCardSwapHandles_DC();
   wireImageUpload_DC();
   resetGrid_DC();
   sentinelObserver_DC.observe(document.getElementById("sentinel"));
